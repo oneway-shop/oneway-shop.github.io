@@ -186,7 +186,7 @@ section, .grid { scroll-margin-top: calc(var(--topbar-h) + 12px); }
 
 .collection[hidden] { display: none; }
 
-.hero__body { position: relative; margin-top: 6px; }
+.hero__body { display: none; }
 
 .pill {
   display: inline-block;
