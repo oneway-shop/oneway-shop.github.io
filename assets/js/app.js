@@ -1390,6 +1390,30 @@
     });
   }
 
+  /* ---------- keep the shop in step with the sheet, quietly ---------- */
+
+  function midCheckout() {
+    var h = location.hash || "";
+    if (h !== "#/cart") return false;
+    return !!(checkout && (checkout.name || checkout.phone || checkout.address || checkout.gov));
+  }
+
+  var lastRefresh = 0;
+
+  function autoRefresh() {
+    if (document.hidden) return;
+    if (Date.now() - lastRefresh < 45000) return;      /* never hammer the sheet */
+    var h = location.hash || "";
+    if (h.indexOf("#/p/") === 0) return;               /* leave a product page alone mid-pick */
+    if (midCheckout()) return;                         /* never wipe a half-filled order */
+    lastRefresh = Date.now();
+    loadProducts();
+  }
+
+  setInterval(function () { if (!document.hidden) autoRefresh(); }, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) autoRefresh(); });
+  window.addEventListener("focus", autoRefresh);
+
   paintBadges();
   paintHero();
   route();
