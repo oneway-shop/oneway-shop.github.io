@@ -1267,7 +1267,7 @@
   function paintHomeExtras() {
     var note = $("collectionNote");
     if (note) {
-      note.innerHTML = "كل قطعة " + SETTINGS.base_price + " ج.م — مقاسات من M لـ XXL<br>دوس على أي موديل تشوف الألوان والمقاسات";
+      note.innerHTML = "مقاسات من M لـ XXL<br>دوس على أي موديل تشوف الألوان والمقاسات";
     }
 
     var wa = $("homeWa");
