@@ -517,9 +517,10 @@
     var title = $("catTitle");
     if (title) title.textContent = sec || "";
     if (!host) return;
-    host.innerHTML = Object.keys(PRODUCTS).filter(function (id) {
+    var html = Object.keys(PRODUCTS).filter(function (id) {
       return PRODUCTS[id] && PRODUCTS[id].section === sec;
     }).map(function (id) { return cardHtml(PRODUCTS[id], id); }).join("");
+    host.innerHTML = html || '<p class="cats__empty">مفيش قطع في القسم ده لسه.</p>';
   }
 
   function route() {

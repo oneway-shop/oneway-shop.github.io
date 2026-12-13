@@ -1173,3 +1173,5 @@ img.is-broken { opacity: 0; }
   color: var(--burgundy);
 }
 .catcard__go svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.cats__empty { text-align: center; color: var(--muted, #8a7a7c); font-size: 14px; padding: 26px 0; }
