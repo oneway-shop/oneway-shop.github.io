@@ -196,6 +196,8 @@
 
   var SHIPPING = {}; /* governorate -> price, from the shipping tab */
 
+  var SECTIONS = [];
+
   var SETTINGS = {
     whatsapp_block: "لا",
     whatsapp_number: "201145241274",
@@ -433,6 +435,30 @@
     bar.hidden = !isHomeRoute();
   }
 
+  /* ---------- categories tab from the sheet ---------- */
+
+  function applySections(table) {
+    if (!table || table.length < 2) return false;
+    var head = table[0].map(function (h) { return h.trim(); });
+    var idx = {};
+    head.forEach(function (h, i) { idx[h] = i; });
+    if (idx.section === undefined) return false;
+    var out = [];
+    for (var i = 1; i < table.length; i++) {
+      var r = table[i];
+      if (!r || !r.length) continue;
+      var get = function (n) { return idx[n] === undefined ? "" : (r[idx[n]] || "").trim(); };
+      var name = get("section");
+      if (!name || name.charAt(0) === "#") continue;
+      if (get("visible") === "لا") continue;
+      out.push({ name: name, photo: resolvePhoto(get("photo")), sort: parseInt(get("sort"), 10) || 9999 });
+    }
+    out.sort(function (a, b) { return a.sort - b.sort; });
+    if (!out.length) return false;
+    SECTIONS = out;
+    return true;
+  }
+
   /* ---------- categories, built from the sheet's section column ---------- */
 
   function cardHtml(p, id) {
@@ -451,6 +477,7 @@
   }
 
   function sectionOrder() {
+    if (SECTIONS.length) return SECTIONS.map(function (s) { return s.name; });
     var out = [];
     Object.keys(PRODUCTS).forEach(function (id) {
       var p = PRODUCTS[id];
@@ -460,6 +487,9 @@
   }
 
   function sectionPhoto(sec) {
+    var fromTab = "";
+    SECTIONS.forEach(function (s) { if (!fromTab && s.name === sec && s.photo) fromTab = s.photo; });
+    if (fromTab) return fromTab;
     var photo = "";
     Object.keys(PRODUCTS).forEach(function (id) {
       var p = PRODUCTS[id];
@@ -1144,6 +1174,7 @@
       var shippingUrl = urls[1] || "";
       var townsUrl = urls[2] || "";
       var settingsUrl = urls[3] || "";
+      var sectionsUrl = urls[4] || "";
 
       var live = productsUrl
         ? fetch(productsUrl, { cache: "no-store" }).then(function (r) {
@@ -1166,6 +1197,13 @@
             .catch(function () {})
         : Promise.resolve();
 
+      var sections = sectionsUrl
+        ? fetch(sectionsUrl, { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.text() : ""; })
+            .then(function (text) { applySections(csvRows(text)); })
+            .catch(function () {})
+        : Promise.resolve();
+
       var towns = townsUrl
         ? fetch(townsUrl, { cache: "no-store" })
             .then(function (r) { return r.ok ? r.text() : ""; })
@@ -1185,7 +1223,7 @@
             .catch(function () {});
         });
 
-      Promise.all([settings, products, ship, towns]).then(function () {
+      Promise.all([settings, sections, products, ship, towns]).then(function () {
         paintBadges();
         route();
         paintStructuredData();
