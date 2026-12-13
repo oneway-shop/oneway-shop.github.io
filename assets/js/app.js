@@ -108,10 +108,21 @@
     var msg = "أهلاً Oneway، عايز أطلب:\n";
     msg += "الاسم: " + (checkout.name.trim() || "-") + "\n";
     msg += "التلفون: " + (checkout.phone.trim() || "-") + "\n";
+    msg += "المحافظة: " + (checkout.gov || "-") + "\n";
     msg += "الموقع: " + (checkout.address.trim() || "-") + "\n";
     msg += "الدفع: " + (checkout.prepay ? "دفعت مقدمًا" : "عند الاستلام") + "\n\n";
     msg += lines.join("\n") + "\n";
-    msg += "الإجمالي قبل الشحن: " + cartSum() + " ج.م";
+
+    var ship = shippingFor();
+    if (ship > 0) {
+      msg += "الشحن (" + checkout.gov + "): " + ship + " ج.م\n";
+      msg += "الإجمالي: " + (cartSum() + ship) + " ج.م";
+    } else if (checkout.gov && hasShippingTable()) {
+      msg += "الشحن: يتحدد على واتساب\n";
+      msg += "الإجمالي قبل الشحن: " + cartSum() + " ج.م";
+    } else {
+      msg += "الإجمالي قبل الشحن: " + cartSum() + " ج.م";
+    }
 
     var note = checkout.note.trim();
     if (note) msg += "\nملاحظة على الطباعة: " + note;
@@ -140,6 +151,15 @@
 
   var CHECKOUT_KEY = "oneway-checkout-v1";
 
+  var SHIPPING = {}; /* governorate -> price, from the shipping tab */
+
+  var GOVERNORATES = [
+    "القاهرة", "الجيزة", "الإسكندرية", "القليوبية", "الدقهلية", "الشرقية", "المنوفية",
+    "الغربية", "كفر الشيخ", "البحيرة", "دمياط", "بورسعيد", "الإسماعيلية", "السويس",
+    "شمال سيناء", "جنوب سيناء", "بني سويف", "الفيوم", "المنيا", "أسيوط", "سوهاج",
+    "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"
+  ];
+
   var checkout = (function () {
     try {
       var raw = localStorage.getItem(CHECKOUT_KEY);
@@ -148,11 +168,12 @@
         name: (o && o.name) || "",
         phone: (o && o.phone) || "",
         address: (o && o.address) || "",
+        gov: (o && o.gov) || "",
         prepay: !!(o && o.prepay),
         note: (o && o.note) || ""
       };
     } catch (e) {
-      return { name: "", phone: "", address: "", prepay: false, note: "" };
+      return { name: "", phone: "", address: "", gov: "", prepay: false, note: "" };
     }
   })();
 
@@ -173,11 +194,22 @@
     return /^01\d{9}$/.test(d);
   }
 
+  function hasShippingTable() {
+    for (var k in SHIPPING) { if (SHIPPING[k] > 0) return true; }
+    return false;
+  }
+
+  function shippingFor() {
+    var p = checkout.gov ? SHIPPING[checkout.gov] : 0;
+    return p > 0 ? p : 0;
+  }
+
   function checkoutErrors() {
     var e = {};
     if (checkout.name.trim().length < 2) e.name = "اكتب اسمك";
     if (!phoneOk(checkout.phone)) e.phone = "اكتب رقم تلفون مصري صحيح، مثال 01012345678";
-    if (checkout.address.trim().length < 5) e.address = "اكتب الموقع أو العنوان بالتفصيل";
+    if (!checkout.gov) e.gov = "اختار المحافظة";
+    if (checkout.address.trim().length < 5) e.address = "اكتب تفاصيل العنوان: الشارع ورقم العمارة";
     return e;
   }
 
@@ -533,8 +565,19 @@
       '</label>' +
 
       '<label class="field">' +
+        '<span class="field__label">المحافظة</span>' +
+        '<select class="field__input field__select" data-field="gov">' +
+          '<option value=""' + (checkout.gov ? "" : " selected") + '>اختار المحافظة</option>' +
+          GOVERNORATES.map(function (g) {
+            return '<option value="' + esc(g) + '"' + (checkout.gov === g ? " selected" : "") + '>' + esc(g) + '</option>';
+          }).join("") +
+        '</select>' +
+        '<span class="field__err" id="err-gov" hidden></span>' +
+      '</label>' +
+
+      '<label class="field">' +
         '<span class="field__label">الموقع</span>' +
-        '<textarea class="field__input" rows="2" data-field="address" placeholder="المحافظة، المدينة، الشارع، رقم العمارة">' + esc(checkout.address) + '</textarea>' +
+        '<textarea class="field__input" rows="2" data-field="address" placeholder="المدينة أو الحي، الشارع، رقم العمارة">' + esc(checkout.address) + '</textarea>' +
         '<span class="field__err" id="err-address" hidden></span>' +
       '</label>' +
 
@@ -556,9 +599,23 @@
       '<p class="cform__err" id="formErr" hidden>كمّل الاسم والتلفون والموقع قبل ما تبعت الطلب.</p>' +
     '</section>';
 
-    var foot = '<div class="cartpage__box">' +
-      '<div class="cartpage__sum"><span>الإجمالي قبل الشحن</span><b>' + money(cartSum()) + '</b></div>' +
-      '<p class="cartpage__note">مصاريف الشحن بتتضاف حسب محافظتك في الخطوة الجاية</p>' +
+    var ship = shippingFor();
+    var sums, note;
+    if (ship > 0) {
+      sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن (' + esc(checkout.gov) + ')</span><b>' + money(ship) + '</b></div>' +
+             '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي</span><b>' + money(cartSum() + ship) + '</b></div>';
+      note = "الشحن محسوب على محافظة " + esc(checkout.gov);
+    } else if (checkout.gov && hasShippingTable()) {
+      sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن (' + esc(checkout.gov) + ')</span><b class="is-soft">يتحدد على واتساب</b></div>' +
+             '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي قبل الشحن</span><b>' + money(cartSum()) + '</b></div>';
+      note = "سعر الشحن للمحافظة دي لسه مش متحدد، وهنأكده على واتساب.";
+    } else {
+      sums = '<div class="cartpage__sum"><span>الإجمالي قبل الشحن</span><b>' + money(cartSum()) + '</b></div>';
+      note = "مصاريف الشحن بتتضاف حسب محافظتك في الخطوة الجاية";
+    }
+
+    var foot = '<div class="cartpage__box">' + sums +
+      '<p class="cartpage__note">' + note + '</p>' +
       '<a class="cartpage__checkout" id="cartOrder" href="' + WA + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
         '<span>إتمام الطلب</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg>' +
@@ -589,7 +646,7 @@
   }
 
   function showFieldErrors(errs) {
-    ["name", "phone", "address"].forEach(function (k) {
+    ["name", "phone", "gov", "address"].forEach(function (k) {
       var el = $("err-" + k);
       if (!el) return;
       el.textContent = errs[k] || "";
@@ -612,7 +669,7 @@
       showFieldErrors(errs);
       if (Object.keys(errs).length) {
         e.preventDefault();
-        var first = errs.name ? "name" : errs.phone ? "phone" : "address";
+        var first = errs.name ? "name" : errs.phone ? "phone" : errs.gov ? "gov" : "address";
         var input = viewCart.querySelector('[data-field="' + first + '"]');
         if (input) input.focus();
       }
@@ -645,7 +702,16 @@
     }
   });
 
+  viewCart.addEventListener("change", function (e) {
+    if (e.target.tagName === "SELECT") handleFieldEdit(e);
+  });
+
   viewCart.addEventListener("input", function (e) {
+    if (e.target.tagName === "SELECT") return;
+    handleFieldEdit(e);
+  });
+
+  function handleFieldEdit(e) {
     var field = e.target.getAttribute("data-field");
     if (!field) return;
     checkout[field] = e.target.value;
@@ -654,8 +720,15 @@
     if (err) { err.hidden = true; err.textContent = ""; }
     var box = $("formErr");
     if (box && !Object.keys(checkoutErrors()).length) box.hidden = true;
+
+    if (field === "gov") {
+      var y = window.scrollY;
+      renderCart();
+      window.scrollTo(0, y);
+      return;
+    }
     syncCheckoutLink();
-  });
+  }
 
   /* ---------- home: sections from the sheet ---------- */
 
@@ -757,30 +830,62 @@
   var SHEET_SOURCE = "data/source.txt";
   var SHEET_FALLBACK = "data/products.csv";
 
-  function sheetUrl() {
+  function sourceUrls() {
     return fetch(SHEET_SOURCE, { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : ""; })
       .then(function (text) {
-        var lines = (text || "").split(/\r?\n/);
-        for (var i = 0; i < lines.length; i++) {
-          var line = lines[i].trim();
-          if (line && line.charAt(0) !== "#") return line;
-        }
-        return "";
+        var out = [];
+        (text || "").split(/\r?\n/).forEach(function (line) {
+          line = line.trim();
+          if (line && line.charAt(0) !== "#") out.push(line);
+        });
+        return out;
       })
-      .catch(function () { return ""; });
+      .catch(function () { return []; });
+  }
+
+  function applyShipping(table) {
+    if (!table || table.length < 2) return;
+    var head = table[0].map(function (h) { return h.trim(); });
+    var gi = head.indexOf("المحافظة");
+    if (gi === -1) gi = 0;
+    var pi = -1;
+    head.forEach(function (h, i) {
+      if (pi === -1 && i !== gi && /سعر|شحن|price/i.test(h)) pi = i;
+    });
+    if (pi === -1) pi = gi === 0 ? 1 : 0;
+
+    for (var i = 1; i < table.length; i++) {
+      var r = table[i];
+      if (!r) continue;
+      var gov = (r[gi] || "").trim();
+      var raw = String(r[pi] == null ? "" : r[pi]).replace(/[^\d.]/g, "");
+      if (!gov || !raw) continue;
+      var n = parseFloat(raw);
+      if (isFinite(n) && n > 0) SHIPPING[gov] = n;
+    }
   }
 
   function loadProducts() {
-    sheetUrl().then(function (url) {
-      var live = url
-        ? fetch(url, { cache: "no-store" }).then(function (r) {
+    sourceUrls().then(function (urls) {
+      var productsUrl = urls[0] || "";
+      var shippingUrl = urls[1] || "";
+
+      var live = productsUrl
+        ? fetch(productsUrl, { cache: "no-store" }).then(function (r) {
             if (!r.ok) throw new Error("sheet " + r.status);
             return r.text();
           })
         : Promise.reject(new Error("no sheet url"));
 
-      live
+      var ship = shippingUrl
+        ? fetch(shippingUrl, { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.text() : ""; })
+            .then(function (text) { applyShipping(csvRows(text)); })
+            .catch(function () {})
+        : Promise.resolve();
+
+      var products = live
         .then(function (text) {
           var table = csvRows(text);
           if (!applyData(table)) throw new Error("empty sheet");
@@ -790,11 +895,12 @@
             .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error("no csv")); })
             .then(function (text) { applyData(csvRows(text)); })
             .catch(function () {});
-        })
-        .then(function () {
-          paintBadges();
-          route();
         });
+
+      Promise.all([products, ship]).then(function () {
+        paintBadges();
+        route();
+      });
     });
   }
 

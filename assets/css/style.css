@@ -976,3 +976,22 @@ body.sheet-open { overflow: hidden; }
   border-radius: 10px;
   padding: 9px 11px;
 }
+
+/* governorate select */
+.field__select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b1220' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 12px center;
+  background-size: 17px;
+  padding-left: 36px;
+  cursor: pointer;
+}
+
+/* shipping rows in the totals box */
+.cartpage__sum--ship { margin-top: 2px; }
+.cartpage__sum--ship span { font-weight: 400; color: var(--muted); font-size: 13px; }
+.cartpage__sum--ship b { font-size: 15px; font-weight: 700; color: var(--ink); }
+.cartpage__sum--ship b.is-soft { font-weight: 600; color: var(--muted); font-size: 13.5px; }
+.cartpage__sum--total { margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(91, 18, 32, 0.12); }

@@ -1,4 +1,4 @@
 # المنتجات بتتقرأ من Google Sheet مباشرة
-# الشيت: https://docs.google.com/spreadsheets/d/10waalKLG_J633IrF-ziQTmjlwqWzrPBOxMmKw4VA2G4/edit
-# لو السطر اللي تحت اتشال، الموقع بيرجع لـ data/products.csv
+# السطر الأول: شيت المنتجات (تاب المنتجات) — السطر التاني: شيت الشحن (تاب الشحن)
 https://docs.google.com/spreadsheets/d/10waalKLG_J633IrF-ziQTmjlwqWzrPBOxMmKw4VA2G4/export?format=csv&gid=1930190761
+https://docs.google.com/spreadsheets/d/10waalKLG_J633IrF-ziQTmjlwqWzrPBOxMmKw4VA2G4/export?format=csv&gid=1813322381
