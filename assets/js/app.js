@@ -1,7 +1,6 @@
 (function () {
   "use strict";
 
-  var WA = "https://wa.me/201145241274";
   var CART_KEY = "oneway-cart-v1";
   var SIZES = ["M", "L", "XL", "XXL"];
   var PRICE = 550;
@@ -101,7 +100,7 @@
       return (i + 1) + ") " + l.name +
         " — اللون: " + l.colour +
         " — المقاس: " + l.size +
-        " — " + (l.print ? "طباعة على ذوقك (+" + (l.printFee || PRINT_FEE) + ")" : "بدون طباعة") +
+        " — " + (l.print ? "طباعة على ذوقك (+" + (l.printFee || SETTINGS.print_price) + ")" : "بدون طباعة") +
         " — الكمية: " + l.qty;
     });
 
@@ -155,6 +154,43 @@
   var CHECKOUT_KEY = "oneway-checkout-v1";
 
   var SHIPPING = {}; /* governorate -> price, from the shipping tab */
+
+  var SETTINGS = {
+    whatsapp_block: "لا",
+    whatsapp_number: "201145241274",
+    base_price: PRICE,
+    print_price: PRINT_FEE,
+    shop_open: "نعم"
+  };
+
+  function setting(name) { return SETTINGS[name]; }
+  function waNumber() { return String(SETTINGS.whatsapp_number || "201145241274").replace(/[^0-9]/g, ""); }
+  function waLink() { return "https://wa.me/" + waNumber(); }
+  function shopOpen() { return String(SETTINGS.shop_open || "نعم").trim() !== "لا"; }
+
+  function applySettings(table) {
+    if (!table || table.length < 2) return;
+    var head = table[0].map(function (h) { return h.trim(); });
+    var ki = head.indexOf("الإعداد");
+    var vi = -1;
+    head.forEach(function (h, i) { if (vi === -1 && /قيمة|value/i.test(h)) vi = i; });
+    if (ki === -1) ki = 0;
+    if (vi === -1) vi = 1;
+
+    for (var i = 1; i < table.length; i++) {
+      var r = table[i];
+      if (!r) continue;
+      var k = (r[ki] || "").trim();
+      var v = (r[vi] == null ? "" : String(r[vi])).trim();
+      if (!k || !v) continue;
+      if (k === "base_price" || k === "print_price") {
+        var n = parseInt(v.replace(/[^\d]/g, ""), 10);
+        if (n > 0) SETTINGS[k] = n;
+      } else {
+        SETTINGS[k] = v;
+      }
+    }
+  }
 
   var GOVERNORATES = [
     "القاهرة", "الجيزة", "الإسكندرية", "القليوبية", "الدقهلية", "الشرقية", "المنوفية",
@@ -415,7 +451,7 @@
             '<button type="button" class="seg__btn" data-act="print" data-v="0">من غير طباعة</button>' +
             '<button type="button" class="seg__btn" data-act="print" data-v="1">طباعة على ذوقك</button>' +
           '</div>' +
-          '<p class="printcard__note">الطباعة بتضيف ' + (p.printFee || PRINT_FEE) + ' ج.م على القطعة</p>' +
+          '<p class="printcard__note">الطباعة بتضيف ' + (p.printFee || SETTINGS.print_price) + ' ج.م على القطعة</p>' +
         '</section>' +
 
         '<div class="buybar">' +
@@ -433,7 +469,7 @@
           '<li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/></svg><span>التوصيل خلال 4 أيام من الطلب (الموديل يتطبع بعد الأوردر)</span></li>' +
         '</ul>' +
 
-        '<a class="pp__ask" id="ppAsk" href="' + WA + '" target="_blank" rel="noopener">عندك سؤال؟ كلمنا على واتساب</a>' +
+        '<a class="pp__ask" id="ppAsk" href="' + waLink() + '" target="_blank" rel="noopener">عندك سؤال؟ كلمنا على واتساب</a>' +
       '</div>';
   }
 
@@ -443,7 +479,7 @@
 
   function unitPrice() {
     var p = PRODUCTS[state.id];
-    return p.price + (printApplies() ? (p.printFee || PRINT_FEE) : 0);
+    return p.price + (printApplies() ? (p.printFee || SETTINGS.print_price) : 0);
   }
 
   function paintProduct() {
@@ -486,7 +522,7 @@
 
     if (refs.ask) {
       var q = "أهلاً Oneway، عندي سؤال عن " + p.name + (c ? " — اللون: " + c.name : "");
-      refs.ask.setAttribute("href", WA + "?text=" + encodeURIComponent(q));
+      refs.ask.setAttribute("href", waLink() + "?text=" + encodeURIComponent(q));
     }
   }
 
@@ -596,7 +632,7 @@
         photo: (state.colour && state.colour.photo) || "",
         price: p.price,
         print: printApplies(),
-        printFee: p.printFee || PRINT_FEE,
+        printFee: p.printFee || SETTINGS.print_price,
         qty: state.qty
       });
       paintBadges();
@@ -624,7 +660,7 @@
     }
 
     var lines = cart.map(function (l, i) {
-      var linePrice = (l.price + (l.print ? (l.printFee || PRINT_FEE) : 0)) * l.qty;
+      var linePrice = (l.price + (l.print ? (l.printFee || SETTINGS.print_price) : 0)) * l.qty;
       return '<li class="cline">' +
         '<div class="cline__media">' + (l.photo ? '<img src="' + l.photo + '" alt="">' : '') + '</div>' +
         '<div class="cline__body">' +
@@ -701,7 +737,7 @@
 
     var foot = '<div class="cartpage__box" id="cartBox">' + sums +
       '<p class="cartpage__note">' + note + '</p>' +
-      '<a class="cartpage__checkout" id="cartOrder" href="' + WA + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
+      '<a class="cartpage__checkout" id="cartOrder" href="' + waLink() + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
         '<span>إتمام الطلب</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg>' +
       '</a>' +
@@ -727,7 +763,7 @@
 
   function syncCheckoutLink() {
     var a = $("cartOrder");
-    if (a) a.setAttribute("href", WA + "?text=" + encodeURIComponent(cartMessage()));
+    if (a) a.setAttribute("href", waLink() + "?text=" + encodeURIComponent(cartMessage()));
   }
 
   function showFieldErrors(errs) {
@@ -811,7 +847,7 @@
       if (box2) {
         var parts2 = totalsParts();
         box2.innerHTML = parts2.sums + '<p class="cartpage__note">' + parts2.note + '</p>' +
-          '<a class="cartpage__checkout" id="cartOrder" href="' + WA + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
+          '<a class="cartpage__checkout" id="cartOrder" href="' + waLink() + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
             '<span>إتمام الطلب</span>' +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg>' +
           '</a>';
@@ -845,8 +881,8 @@
           section: section,
           name: name,
           desc: get("desc"),
-          price: parseInt(get("price"), 10) || PRICE,
-          printFee: parseInt(get("print_fee"), 10) || PRINT_FEE,
+          price: parseInt(get("price"), 10) || SETTINGS.base_price,
+          printFee: parseInt(get("print_fee"), 10) || SETTINGS.print_price,
           sizes: get("sizes") ? get("sizes").split(",").map(function (x) { return x.trim(); }).filter(Boolean) : SIZES.slice(),
           colours: []
         };
@@ -962,6 +998,7 @@
       var productsUrl = urls[0] || "";
       var shippingUrl = urls[1] || "";
       var townsUrl = urls[2] || "";
+      var settingsUrl = urls[3] || "";
 
       var live = productsUrl
         ? fetch(productsUrl, { cache: "no-store" }).then(function (r) {
@@ -974,6 +1011,13 @@
         ? fetch(shippingUrl, { cache: "no-store" })
             .then(function (r) { return r.ok ? r.text() : ""; })
             .then(function (text) { applyShipping(csvRows(text)); })
+            .catch(function () {})
+        : Promise.resolve();
+
+      var settings = settingsUrl
+        ? fetch(settingsUrl, { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.text() : ""; })
+            .then(function (text) { applySettings(csvRows(text)); })
             .catch(function () {})
         : Promise.resolve();
 
@@ -996,12 +1040,33 @@
             .catch(function () {});
         });
 
-      Promise.all([products, ship, towns]).then(function () {
+      Promise.all([settings, products, ship, towns]).then(function () {
         paintBadges();
         route();
         paintStructuredData();
+        paintHomeExtras();
       });
     });
+  }
+
+  /* ---------- home extras driven by the settings tab ---------- */
+
+  function paintHomeExtras() {
+    var wa = $("homeWa");
+    if (wa) {
+      var show = String(SETTINGS.whatsapp_block || "").trim() === "نعم";
+      wa.hidden = !show;
+      if (show) {
+        wa.innerHTML = '<section class="order">' +
+          '<h2 class="order__title">عايز تسأل قبل ما تطلب؟</h2>' +
+          '<p class="order__text">كلمنا على واتساب وابعتلنا المقاس أو الطباعة اللي محتاجها.</p>' +
+          '<a class="btn btn--solid" href="' + waLink() + '" target="_blank" rel="noopener">كلمنا على واتساب</a>' +
+        '</section>';
+      }
+    }
+
+    var closed = $("shopClosed");
+    if (closed) closed.hidden = shopOpen();
   }
 
   /* ---------- structured data for search ---------- */
