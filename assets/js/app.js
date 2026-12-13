@@ -1100,8 +1100,27 @@
         route();
         paintStructuredData();
         paintHomeExtras();
+        paintHero();
       });
     });
+  }
+
+  /* ---------- hero photo: the original asset, failing soft if it will not load ---------- */
+
+  var HERO_SPARE = ["assets/img/navy-hoodie.webp", "assets/img/brown-hoodie.webp", "assets/img/white-hoodie.webp"];
+
+  function paintHero() {
+    var img = document.getElementById("heroImg");
+    if (!img || img.getAttribute("data-hero")) return;
+    img.setAttribute("data-hero", "1");
+    var at = 0;
+    function next() {
+      if (at < HERO_SPARE.length) { img.src = HERO_SPARE[at++]; return; }
+      img.removeAttribute("src");
+      img.hidden = true;          /* never leave the alt text or a white void on screen */
+    }
+    img.addEventListener("error", next);
+    if (img.complete && img.naturalWidth === 0) next();   /* already failed before this ran */
   }
 
   /* ---------- home extras driven by the settings tab ---------- */
@@ -1232,6 +1251,7 @@
   }
 
   paintBadges();
+  paintHero();
   route();
   loadProducts();
 })();

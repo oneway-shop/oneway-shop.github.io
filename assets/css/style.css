@@ -158,6 +158,8 @@ section, .grid { scroll-margin-top: calc(var(--topbar-h) + 12px); }
   filter: drop-shadow(0 18px 22px rgba(91, 18, 32, 0.12));
 }
 
+.hero__img[hidden] { display: none; }
+
 .hero__body { position: relative; margin-top: 6px; }
 
 .pill {
