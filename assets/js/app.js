@@ -694,7 +694,7 @@
 
   function openProduct(id) {
     var p = PRODUCTS[id];
-    if (!p) { location.hash = "#/"; return; }
+    if (!p) { return; }   /* data may still be loading: keep the hash and retry after load */
     state = { id: id, colour: (p.colours && p.colours[0]) || null, size: (p.sizes && p.sizes[0]) || SIZES[0], print: false, qty: 1 };
 
     viewProduct.innerHTML = tplProduct(p);
