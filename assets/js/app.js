@@ -104,7 +104,26 @@
         " — " + (l.print ? "طباعة على ذوقك (+" + (l.printFee || PRINT_FEE) + ")" : "بدون طباعة") +
         " — الكمية: " + l.qty;
     });
-    return "أهلاً Oneway، عايز أطلب:\n" + lines.join("\n") + "\nالإجمالي قبل الشحن: " + cartSum() + " ج.م";
+
+    var msg = "أهلاً Oneway، عايز أطلب:\n";
+    msg += "الاسم: " + (checkout.name.trim() || "-") + "\n";
+    msg += "التلفون: " + (checkout.phone.trim() || "-") + "\n";
+    msg += "الموقع: " + (checkout.address.trim() || "-") + "\n";
+    msg += "الدفع: " + (checkout.prepay ? "دفعت مقدمًا" : "عند الاستلام") + "\n\n";
+    msg += lines.join("\n") + "\n";
+    msg += "الإجمالي قبل الشحن: " + cartSum() + " ج.م";
+
+    var note = checkout.note.trim();
+    if (note) msg += "\nملاحظة على الطباعة: " + note;
+
+    var wantsPrint = note || cart.some(function (l) { return l.print; });
+    var asks = [];
+    if (checkout.prepay) asks.push("صورة التحويل");
+    if (wantsPrint) asks.push("صورة التصميم اللي عايز تطبعه");
+    if (asks.length) {
+      msg += "\n\nمهم: الصور مش بتتبعت مع الرسالة دي. ابعت " + asks.join(" و") + " في نفس الشات بعد ما ترسل.";
+    }
+    return msg;
   }
 
   function cartAdd(line) {
@@ -115,6 +134,51 @@
     line.key = key;
     cart.push(line);
     cartSave();
+  }
+
+  /* ---------- checkout details (persisted with the cart) ---------- */
+
+  var CHECKOUT_KEY = "oneway-checkout-v1";
+
+  var checkout = (function () {
+    try {
+      var raw = localStorage.getItem(CHECKOUT_KEY);
+      var o = raw ? JSON.parse(raw) : null;
+      return {
+        name: (o && o.name) || "",
+        phone: (o && o.phone) || "",
+        address: (o && o.address) || "",
+        prepay: !!(o && o.prepay),
+        note: (o && o.note) || ""
+      };
+    } catch (e) {
+      return { name: "", phone: "", address: "", prepay: false, note: "" };
+    }
+  })();
+
+  function saveCheckout() {
+    try { localStorage.setItem(CHECKOUT_KEY, JSON.stringify(checkout)); } catch (e) {}
+  }
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function phoneOk(v) {
+    var d = String(v || "").replace(/[^\d+]/g, "");
+    if (d.indexOf("+20") === 0) d = "0" + d.slice(3);
+    else if (d.indexOf("0020") === 0) d = "0" + d.slice(4);
+    else if (d.indexOf("20") === 0 && d.length > 10) d = "0" + d.slice(2);
+    return /^01\d{9}$/.test(d);
+  }
+
+  function checkoutErrors() {
+    var e = {};
+    if (checkout.name.trim().length < 2) e.name = "اكتب اسمك";
+    if (!phoneOk(checkout.phone)) e.phone = "اكتب رقم تلفون مصري صحيح، مثال 01012345678";
+    if (checkout.address.trim().length < 5) e.address = "اكتب الموقع أو العنوان بالتفصيل";
+    return e;
   }
 
   function paintBadges() {
@@ -453,6 +517,45 @@
       '</li>';
     }).join("");
 
+    var form = '<section class="cform">' +
+      '<h2 class="cform__title">بيانات الطلب</h2>' +
+
+      '<label class="field">' +
+        '<span class="field__label">الاسم</span>' +
+        '<input class="field__input" type="text" data-field="name" value="' + esc(checkout.name) + '" placeholder="اسمك بالكامل" autocomplete="name">' +
+        '<span class="field__err" id="err-name" hidden></span>' +
+      '</label>' +
+
+      '<label class="field">' +
+        '<span class="field__label">رقم التلفون</span>' +
+        '<input class="field__input" type="tel" inputmode="tel" data-field="phone" value="' + esc(checkout.phone) + '" placeholder="01xxxxxxxxx" autocomplete="tel" dir="ltr">' +
+        '<span class="field__err" id="err-phone" hidden></span>' +
+      '</label>' +
+
+      '<label class="field">' +
+        '<span class="field__label">الموقع</span>' +
+        '<textarea class="field__input" rows="2" data-field="address" placeholder="المحافظة، المدينة، الشارع، رقم العمارة">' + esc(checkout.address) + '</textarea>' +
+        '<span class="field__err" id="err-address" hidden></span>' +
+      '</label>' +
+
+      '<div class="field field--plain">' +
+        '<span class="field__label">الدفع</span>' +
+        '<div class="seg seg--pay">' +
+          '<button type="button" class="seg__btn" data-act="prepay" data-v="0">دفع عند الاستلام</button>' +
+          '<button type="button" class="seg__btn" data-act="prepay" data-v="1">دفعت مقدمًا</button>' +
+        '</div>' +
+        '<p class="field__hint" id="payHint" hidden>هتطلب منك تبعت صورة التحويل في نفس الشات بعد الطلب.</p>' +
+      '</div>' +
+
+      '<label class="field">' +
+        '<span class="field__label">ملاحظة على الطباعة <em>(اختياري)</em></span>' +
+        '<textarea class="field__input" rows="2" data-field="note" placeholder="اكتب تفاصيل الطباعة اللي عايزها هنا">' + esc(checkout.note) + '</textarea>' +
+        '<span class="field__hint">لو عندك تصميم جاهز، ابعته صورة في نفس الشات بعد ما تبعت الطلب.</span>' +
+      '</label>' +
+
+      '<p class="cform__err" id="formErr" hidden>كمّل الاسم والتلفون والموقع قبل ما تبعت الطلب.</p>' +
+    '</section>';
+
     var foot = '<div class="cartpage__box">' +
       '<div class="cartpage__sum"><span>الإجمالي قبل الشحن</span><b>' + money(cartSum()) + '</b></div>' +
       '<p class="cartpage__note">مصاريف الشحن بتتضاف حسب محافظتك في الخطوة الجاية</p>' +
@@ -463,21 +566,72 @@
     '</div>';
 
     return '<div class="cartpage">' + head +
-      '<ul class="cartpage__list">' + lines + '</ul>' + foot +
+      '<ul class="cartpage__list">' + lines + '</ul>' + form + foot +
       '<p class="cartpage__foot-note">بنأكد التوصيل والدفع على واتساب قبل الشحن.</p>' +
     '</div>';
+  }
+
+  function paintCheckout() {
+    var seg = viewCart.querySelector(".seg--pay");
+    if (seg) {
+      Array.prototype.forEach.call(seg.querySelectorAll("button"), function (b) {
+        b.setAttribute("aria-pressed", (b.getAttribute("data-v") === "1") === checkout.prepay ? "true" : "false");
+      });
+    }
+    var hint = $("payHint");
+    if (hint) hint.hidden = !checkout.prepay;
+    syncCheckoutLink();
+  }
+
+  function syncCheckoutLink() {
+    var a = $("cartOrder");
+    if (a) a.setAttribute("href", WA + "?text=" + encodeURIComponent(cartMessage()));
+  }
+
+  function showFieldErrors(errs) {
+    ["name", "phone", "address"].forEach(function (k) {
+      var el = $("err-" + k);
+      if (!el) return;
+      el.textContent = errs[k] || "";
+      el.hidden = !errs[k];
+    });
+    var box = $("formErr");
+    if (box) box.hidden = !Object.keys(errs).length;
   }
 
   function renderCart() {
     viewCart.innerHTML = tplCart();
     paintBadges();
+    paintCheckout();
   }
 
   viewCart.addEventListener("click", function (e) {
+    var link = e.target.closest("#cartOrder");
+    if (link) {
+      var errs = checkoutErrors();
+      showFieldErrors(errs);
+      if (Object.keys(errs).length) {
+        e.preventDefault();
+        var first = errs.name ? "name" : errs.phone ? "phone" : "address";
+        var input = viewCart.querySelector('[data-field="' + first + '"]');
+        if (input) input.focus();
+      }
+      return;
+    }
+
     var el = e.target.closest("[data-act]");
     if (!el) return;
     var act = el.getAttribute("data-act");
+
     if (act === "back") { history.length > 1 ? history.back() : (location.hash = "#/"); return; }
+
+    if (act === "prepay") {
+      checkout.prepay = el.getAttribute("data-v") === "1";
+      saveCheckout();
+      paintCheckout();
+      return;
+    }
+
     var i = parseInt(el.getAttribute("data-i"), 10);
     if (act === "line-qty") {
       var d = parseInt(el.getAttribute("data-v"), 10);
@@ -489,6 +643,18 @@
       cart.splice(i, 1);
       cartSave(); renderCart();
     }
+  });
+
+  viewCart.addEventListener("input", function (e) {
+    var field = e.target.getAttribute("data-field");
+    if (!field) return;
+    checkout[field] = e.target.value;
+    saveCheckout();
+    var err = $("err-" + field);
+    if (err) { err.hidden = true; err.textContent = ""; }
+    var box = $("formErr");
+    if (box && !Object.keys(checkoutErrors()).length) box.hidden = true;
+    syncCheckoutLink();
   });
 
   /* ---------- home: sections from the sheet ---------- */
