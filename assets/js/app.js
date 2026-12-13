@@ -62,15 +62,56 @@
     return rows;
   }
 
+  function driveId(v) {
+    var m = v.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=|thumbnail\?id=)([A-Za-z0-9_-]{10,})/) ||
+            v.match(/[?&]id=([A-Za-z0-9_-]{10,})/) ||
+            v.match(/\/d\/([A-Za-z0-9_-]{10,})/);
+    return m ? m[1] : "";
+  }
+
   function resolvePhoto(value) {
     if (!value) return "";
     var v = value.trim();
     if (!v) return "";
-    var drive = v.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)([A-Za-z0-9_-]{10,})/);
-    if (drive) return "https://lh3.googleusercontent.com/d/" + drive[1];
+    if (/drive\.google\.com|docs\.google\.com/i.test(v)) {
+      var id = driveId(v);
+      if (id) return "https://drive.google.com/thumbnail?id=" + id + "&sz=w1000";
+    }
     if (/^(https?:)?\/\//i.test(v)) return v;
     if (v.indexOf("/") !== -1) return v.replace(/^\.?\//, "");
     return "assets/img/" + v;
+  }
+
+  /* a Drive image can still refuse to load: fall back once, then show a clean placeholder */
+  /* shop photos (jpg/png) carry their own near-white background: multiply melts it into the cream card.
+     the .webp assets are already cut out with alpha, so they are left alone. */
+  function blendPhoto(img) {
+    if (!img) return;
+    var src = img.getAttribute("src") || "";
+    if (/\.(jpe?g|png)(\?|$)/i.test(src)) img.classList.add("photo-blend");
+  }
+
+  function guardImage(img) {
+    if (!img || img.getAttribute("data-guarded")) return;
+    img.setAttribute("data-guarded", "1");
+    img.addEventListener("error", function () {
+      var src = img.getAttribute("src") || "";
+      var m = src.match(/thumbnail\?id=([A-Za-z0-9_-]{10,})/);
+      if (m && !img.getAttribute("data-retried")) {
+        img.setAttribute("data-retried", "1");
+        img.src = "https://lh3.googleusercontent.com/d/" + m[1];
+        return;
+      }
+      img.removeAttribute("src");
+      img.classList.add("is-broken");
+      var holder = img.parentNode;
+      if (holder && !holder.querySelector(".imgfallback")) {
+        var d = document.createElement("div");
+        d.className = "imgfallback";
+        d.innerHTML = "<span>الصورة مش متاحة دلوقتي</span>";
+        holder.appendChild(d);
+      }
+    });
   }
 
   /* ---------- cart (localStorage, one WhatsApp order) ---------- */
@@ -490,6 +531,8 @@
 
     if (c && c.photo) {
       refs.img.src = c.photo;
+      refs.img.classList.remove("photo-blend");
+      blendPhoto(refs.img);
       refs.img.alt = p.name + (c.name ? " — اللون " + c.name : "") + (p.desc ? " — " + p.desc : "") + " — Oneway";
       refs.img.hidden = false;
       refs.noPhoto.hidden = true;
@@ -583,6 +626,8 @@
       });
     }
 
+    guardImage(refs.img);
+    blendPhoto(refs.img);
     paintProduct();
     showView("product");
     window.scrollTo(0, 0);
@@ -662,7 +707,7 @@
     var lines = cart.map(function (l, i) {
       var linePrice = (l.price + (l.print ? (l.printFee || SETTINGS.print_price) : 0)) * l.qty;
       return '<li class="cline">' +
-        '<div class="cline__media">' + (l.photo ? '<img src="' + l.photo + '" alt="">' : '') + '</div>' +
+        '<div class="cline__media">' + (l.photo ? '<img src="' + l.photo + '" alt="' + l.name + '" class="' + (/\.(jpe?g|png)(\?|$)/i.test(l.photo) ? "photo-blend" : "") + '">' : '') + '</div>' +
         '<div class="cline__body">' +
           '<p class="cline__name">' + l.name + '</p>' +
           '<p class="cline__opts">' + l.colour + ' • مقاس ' + l.size + '</p>' +
@@ -873,7 +918,10 @@
       var get = function (name) { return idx[name] === undefined ? "" : (r[idx[name]] || "").trim(); };
       var section = get("section"), name = get("product");
       if (!section || !name) continue;
+      if (section.charAt(0) === "#") continue;          /* note rows */
       if (get("visible") === "لا") continue;
+      var priceCell = get("price");
+      if (!priceCell || !parseInt(priceCell, 10)) continue;  /* no price, no product */
       var key = section + "|" + name;
       if (!byKey[key]) {
         byKey[key] = {
@@ -881,7 +929,8 @@
           section: section,
           name: name,
           desc: get("desc"),
-          price: parseInt(get("price"), 10) || SETTINGS.base_price,
+          price: parseInt(priceCell, 10),
+          sort: parseInt(get("sort"), 10) || 9999,
           printFee: parseInt(get("print_fee"), 10) || SETTINGS.print_price,
           sizes: get("sizes") ? get("sizes").split(",").map(function (x) { return x.trim(); }).filter(Boolean) : SIZES.slice(),
           colours: []
@@ -897,41 +946,47 @@
       });
     }
     if (!products.length) return false;
+    products.sort(function (a, b) { return a.sort - b.sort; });
 
     Object.keys(PRODUCTS).forEach(function (k) { delete PRODUCTS[k]; });
 
+    var bySection = {};
+
     products.forEach(function (p) {
-      var el = $(SECTION_IDS[p.section] || "");
-      if (!el) return;
+      var sectionEl = $(SECTION_IDS[p.section] || "");
+      if (!sectionEl) return;
+
       PRODUCTS[p.id] = {
         name: p.name, desc: p.desc, price: p.price, printFee: p.printFee,
         sizes: p.sizes, colours: p.colours, section: p.section
       };
 
       var first = p.colours.filter(function (c) { return c.photo; })[0] || p.colours[0] || { photo: "" };
-      el.hidden = false;
-      el.innerHTML =
-        '<h3 class="group__title">' + (SECTION_TITLES[p.section] || p.section) + '</h3>' +
-        '<div class="grid grid--single">' +
-          '<article class="card" role="button" tabindex="0" data-product="' + p.id + '">' +
-            '<div class="card__media"><img class="card__img" src="' + (first.photo || "") + '" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
-            '<div class="card__info">' +
-              '<div class="card__text">' +
-                '<h3 class="card__name">' + p.name + '</h3>' +
-                '<p class="card__desc">' + (p.desc || "") + '</p>' +
-              '</div>' +
-              '<span class="price"><b>' + p.price + '</b><span class="price__cur">ج.م</span>' +
-              '<svg class="price__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
+      var card =
+        '<article class="card" role="button" tabindex="0" data-product="' + p.id + '">' +
+          '<div class="card__media"><img class="card__img" src="' + (first.photo || "") + '" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
+          '<div class="card__info">' +
+            '<div class="card__text">' +
+              '<h3 class="card__name">' + p.name + '</h3>' +
+              '<p class="card__desc">' + (p.desc || "") + '</p>' +
             '</div>' +
-          '</article>' +
-        '</div>';
+            '<span class="price"><b>' + p.price + '</b><span class="price__cur">ج.م</span>' +
+            '<svg class="price__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
+          '</div>' +
+        '</article>';
+
+      (bySection[p.section] = bySection[p.section] || []).push(card);
     });
 
-    if (sections.indexOf("بناطيل") !== -1) {
-      var tp = $("tabPants");
-      if (tp) tp.hidden = false;
-    }
+    Object.keys(bySection).forEach(function (section) {
+      var el = $(SECTION_IDS[section] || "");
+      if (!el) return;
+      el.hidden = false;
+      el.innerHTML = '<h3 class="group__title">' + (SECTION_TITLES[section] || section) + '</h3>' +
+        '<div class="grid grid--single">' + bySection[section].join("") + '</div>';
+    });
 
+    Array.prototype.forEach.call(document.querySelectorAll(".card__img"), function (img) { guardImage(img); blendPhoto(img); });
     bindCards();
     return true;
   }
@@ -1052,6 +1107,11 @@
   /* ---------- home extras driven by the settings tab ---------- */
 
   function paintHomeExtras() {
+    var note = $("collectionNote");
+    if (note) {
+      note.innerHTML = "كل قطعة " + SETTINGS.base_price + " ج.م — مقاسات من M لـ XXL<br>دوس على أي موديل تشوف الألوان والمقاسات";
+    }
+
     var wa = $("homeWa");
     if (wa) {
       var show = String(SETTINGS.whatsapp_block || "").trim() === "نعم";

@@ -1073,3 +1073,22 @@ body.sheet-open { overflow: hidden; }
   font-size: 13px;
   font-weight: 700;
 }
+
+/* image placeholder when a photo cannot load */
+.card__media, .pp__media, .cline__media { position: relative; }
+.imgfallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 12px;
+  background: #f2e8de;
+  color: var(--muted);
+  font-size: 11.5px;
+  border-radius: inherit;
+}
+img.is-broken { opacity: 0; }
+
+/* shop photos: blend their pale background into the cream card */
+.photo-blend { mix-blend-mode: multiply; }
