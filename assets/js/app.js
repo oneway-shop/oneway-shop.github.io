@@ -1,6 +1,7 @@
 (function () {
   "use strict";
 
+  var WA = "https://wa.me/201145241274";
   var CART_KEY = "oneway-cart-v1";
   var SIZES = ["M", "L", "XL", "XXL"];
   var PRICE = 550;
@@ -62,56 +63,15 @@
     return rows;
   }
 
-  function driveId(v) {
-    var m = v.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=|thumbnail\?id=)([A-Za-z0-9_-]{10,})/) ||
-            v.match(/[?&]id=([A-Za-z0-9_-]{10,})/) ||
-            v.match(/\/d\/([A-Za-z0-9_-]{10,})/);
-    return m ? m[1] : "";
-  }
-
   function resolvePhoto(value) {
     if (!value) return "";
     var v = value.trim();
     if (!v) return "";
-    if (/drive\.google\.com|docs\.google\.com/i.test(v)) {
-      var id = driveId(v);
-      if (id) return "https://drive.google.com/thumbnail?id=" + id + "&sz=w1000";
-    }
+    var drive = v.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)([A-Za-z0-9_-]{10,})/);
+    if (drive) return "https://lh3.googleusercontent.com/d/" + drive[1];
     if (/^(https?:)?\/\//i.test(v)) return v;
     if (v.indexOf("/") !== -1) return v.replace(/^\.?\//, "");
     return "assets/img/" + v;
-  }
-
-  /* a Drive image can still refuse to load: fall back once, then show a clean placeholder */
-  /* shop photos (jpg/png) carry their own near-white background: multiply melts it into the cream card.
-     the .webp assets are already cut out with alpha, so they are left alone. */
-  function blendPhoto(img) {
-    if (!img) return;
-    var src = img.getAttribute("src") || "";
-    if (/\.(jpe?g|png)(\?|$)/i.test(src)) img.classList.add("photo-blend");
-  }
-
-  function guardImage(img) {
-    if (!img || img.getAttribute("data-guarded")) return;
-    img.setAttribute("data-guarded", "1");
-    img.addEventListener("error", function () {
-      var src = img.getAttribute("src") || "";
-      var m = src.match(/thumbnail\?id=([A-Za-z0-9_-]{10,})/);
-      if (m && !img.getAttribute("data-retried")) {
-        img.setAttribute("data-retried", "1");
-        img.src = "https://lh3.googleusercontent.com/d/" + m[1];
-        return;
-      }
-      img.removeAttribute("src");
-      img.classList.add("is-broken");
-      var holder = img.parentNode;
-      if (holder && !holder.querySelector(".imgfallback")) {
-        var d = document.createElement("div");
-        d.className = "imgfallback";
-        d.innerHTML = "<span>الصورة مش متاحة دلوقتي</span>";
-        holder.appendChild(d);
-      }
-    });
   }
 
   /* ---------- cart (localStorage, one WhatsApp order) ---------- */
@@ -141,7 +101,7 @@
       return (i + 1) + ") " + l.name +
         " — اللون: " + l.colour +
         " — المقاس: " + l.size +
-        " — " + (l.print ? "طباعة على ذوقك (+" + (l.printFee || SETTINGS.print_price) + ")" : "بدون طباعة") +
+        " — " + (l.print ? "طباعة على ذوقك (+" + (l.printFee || PRINT_FEE) + ")" : "بدون طباعة") +
         " — الكمية: " + l.qty;
     });
 
@@ -195,43 +155,6 @@
   var CHECKOUT_KEY = "oneway-checkout-v1";
 
   var SHIPPING = {}; /* governorate -> price, from the shipping tab */
-
-  var SETTINGS = {
-    whatsapp_block: "لا",
-    whatsapp_number: "201145241274",
-    base_price: PRICE,
-    print_price: PRINT_FEE,
-    shop_open: "نعم"
-  };
-
-  function setting(name) { return SETTINGS[name]; }
-  function waNumber() { return String(SETTINGS.whatsapp_number || "201145241274").replace(/[^0-9]/g, ""); }
-  function waLink() { return "https://wa.me/" + waNumber(); }
-  function shopOpen() { return String(SETTINGS.shop_open || "نعم").trim() !== "لا"; }
-
-  function applySettings(table) {
-    if (!table || table.length < 2) return;
-    var head = table[0].map(function (h) { return h.trim(); });
-    var ki = head.indexOf("الإعداد");
-    var vi = -1;
-    head.forEach(function (h, i) { if (vi === -1 && /قيمة|value/i.test(h)) vi = i; });
-    if (ki === -1) ki = 0;
-    if (vi === -1) vi = 1;
-
-    for (var i = 1; i < table.length; i++) {
-      var r = table[i];
-      if (!r) continue;
-      var k = (r[ki] || "").trim();
-      var v = (r[vi] == null ? "" : String(r[vi])).trim();
-      if (!k || !v) continue;
-      if (k === "base_price" || k === "print_price") {
-        var n = parseInt(v.replace(/[^\d]/g, ""), 10);
-        if (n > 0) SETTINGS[k] = n;
-      } else {
-        SETTINGS[k] = v;
-      }
-    }
-  }
 
   var GOVERNORATES = [
     "القاهرة", "الجيزة", "الإسكندرية", "القليوبية", "الدقهلية", "الشرقية", "المنوفية",
@@ -492,7 +415,7 @@
             '<button type="button" class="seg__btn" data-act="print" data-v="0">من غير طباعة</button>' +
             '<button type="button" class="seg__btn" data-act="print" data-v="1">طباعة على ذوقك</button>' +
           '</div>' +
-          '<p class="printcard__note">الطباعة بتضيف ' + (p.printFee || SETTINGS.print_price) + ' ج.م على القطعة</p>' +
+          '<p class="printcard__note">الطباعة بتضيف ' + (p.printFee || PRINT_FEE) + ' ج.م على القطعة</p>' +
         '</section>' +
 
         '<div class="buybar">' +
@@ -510,7 +433,7 @@
           '<li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/></svg><span>التوصيل خلال 4 أيام من الطلب (الموديل يتطبع بعد الأوردر)</span></li>' +
         '</ul>' +
 
-        '<a class="pp__ask" id="ppAsk" href="' + waLink() + '" target="_blank" rel="noopener">عندك سؤال؟ كلمنا على واتساب</a>' +
+        '<a class="pp__ask" id="ppAsk" href="' + WA + '" target="_blank" rel="noopener">عندك سؤال؟ كلمنا على واتساب</a>' +
       '</div>';
   }
 
@@ -520,7 +443,7 @@
 
   function unitPrice() {
     var p = PRODUCTS[state.id];
-    return p.price + (printApplies() ? (p.printFee || SETTINGS.print_price) : 0);
+    return p.price + (printApplies() ? (p.printFee || PRINT_FEE) : 0);
   }
 
   function paintProduct() {
@@ -531,8 +454,6 @@
 
     if (c && c.photo) {
       refs.img.src = c.photo;
-      refs.img.classList.remove("photo-blend");
-      blendPhoto(refs.img);
       refs.img.alt = p.name + (c.name ? " — اللون " + c.name : "") + (p.desc ? " — " + p.desc : "") + " — Oneway";
       refs.img.hidden = false;
       refs.noPhoto.hidden = true;
@@ -565,7 +486,7 @@
 
     if (refs.ask) {
       var q = "أهلاً Oneway، عندي سؤال عن " + p.name + (c ? " — اللون: " + c.name : "");
-      refs.ask.setAttribute("href", waLink() + "?text=" + encodeURIComponent(q));
+      refs.ask.setAttribute("href", WA + "?text=" + encodeURIComponent(q));
     }
   }
 
@@ -626,8 +547,6 @@
       });
     }
 
-    guardImage(refs.img);
-    blendPhoto(refs.img);
     paintProduct();
     showView("product");
     window.scrollTo(0, 0);
@@ -677,7 +596,7 @@
         photo: (state.colour && state.colour.photo) || "",
         price: p.price,
         print: printApplies(),
-        printFee: p.printFee || SETTINGS.print_price,
+        printFee: p.printFee || PRINT_FEE,
         qty: state.qty
       });
       paintBadges();
@@ -705,9 +624,9 @@
     }
 
     var lines = cart.map(function (l, i) {
-      var linePrice = (l.price + (l.print ? (l.printFee || SETTINGS.print_price) : 0)) * l.qty;
+      var linePrice = (l.price + (l.print ? (l.printFee || PRINT_FEE) : 0)) * l.qty;
       return '<li class="cline">' +
-        '<div class="cline__media">' + (l.photo ? '<img src="' + l.photo + '" alt="' + l.name + '" class="' + (/\.(jpe?g|png)(\?|$)/i.test(l.photo) ? "photo-blend" : "") + '">' : '') + '</div>' +
+        '<div class="cline__media">' + (l.photo ? '<img src="' + l.photo + '" alt="">' : '') + '</div>' +
         '<div class="cline__body">' +
           '<p class="cline__name">' + l.name + '</p>' +
           '<p class="cline__opts">' + l.colour + ' • مقاس ' + l.size + '</p>' +
@@ -782,7 +701,7 @@
 
     var foot = '<div class="cartpage__box" id="cartBox">' + sums +
       '<p class="cartpage__note">' + note + '</p>' +
-      '<a class="cartpage__checkout" id="cartOrder" href="' + waLink() + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
+      '<a class="cartpage__checkout" id="cartOrder" href="' + WA + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
         '<span>إتمام الطلب</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg>' +
       '</a>' +
@@ -808,7 +727,7 @@
 
   function syncCheckoutLink() {
     var a = $("cartOrder");
-    if (a) a.setAttribute("href", waLink() + "?text=" + encodeURIComponent(cartMessage()));
+    if (a) a.setAttribute("href", WA + "?text=" + encodeURIComponent(cartMessage()));
   }
 
   function showFieldErrors(errs) {
@@ -892,7 +811,7 @@
       if (box2) {
         var parts2 = totalsParts();
         box2.innerHTML = parts2.sums + '<p class="cartpage__note">' + parts2.note + '</p>' +
-          '<a class="cartpage__checkout" id="cartOrder" href="' + waLink() + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
+          '<a class="cartpage__checkout" id="cartOrder" href="' + WA + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
             '<span>إتمام الطلب</span>' +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg>' +
           '</a>';
@@ -918,10 +837,7 @@
       var get = function (name) { return idx[name] === undefined ? "" : (r[idx[name]] || "").trim(); };
       var section = get("section"), name = get("product");
       if (!section || !name) continue;
-      if (section.charAt(0) === "#") continue;          /* note rows */
       if (get("visible") === "لا") continue;
-      var priceCell = get("price");
-      if (!priceCell || !parseInt(priceCell, 10)) continue;  /* no price, no product */
       var key = section + "|" + name;
       if (!byKey[key]) {
         byKey[key] = {
@@ -929,9 +845,8 @@
           section: section,
           name: name,
           desc: get("desc"),
-          price: parseInt(priceCell, 10),
-          sort: parseInt(get("sort"), 10) || 9999,
-          printFee: parseInt(get("print_fee"), 10) || SETTINGS.print_price,
+          price: parseInt(get("price"), 10) || PRICE,
+          printFee: parseInt(get("print_fee"), 10) || PRINT_FEE,
           sizes: get("sizes") ? get("sizes").split(",").map(function (x) { return x.trim(); }).filter(Boolean) : SIZES.slice(),
           colours: []
         };
@@ -946,47 +861,41 @@
       });
     }
     if (!products.length) return false;
-    products.sort(function (a, b) { return a.sort - b.sort; });
 
     Object.keys(PRODUCTS).forEach(function (k) { delete PRODUCTS[k]; });
 
-    var bySection = {};
-
     products.forEach(function (p) {
-      var sectionEl = $(SECTION_IDS[p.section] || "");
-      if (!sectionEl) return;
-
+      var el = $(SECTION_IDS[p.section] || "");
+      if (!el) return;
       PRODUCTS[p.id] = {
         name: p.name, desc: p.desc, price: p.price, printFee: p.printFee,
         sizes: p.sizes, colours: p.colours, section: p.section
       };
 
       var first = p.colours.filter(function (c) { return c.photo; })[0] || p.colours[0] || { photo: "" };
-      var card =
-        '<article class="card" role="button" tabindex="0" data-product="' + p.id + '">' +
-          '<div class="card__media"><img class="card__img" src="' + (first.photo || "") + '" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
-          '<div class="card__info">' +
-            '<div class="card__text">' +
-              '<h3 class="card__name">' + p.name + '</h3>' +
-              '<p class="card__desc">' + (p.desc || "") + '</p>' +
-            '</div>' +
-            '<span class="price"><b>' + p.price + '</b><span class="price__cur">ج.م</span>' +
-            '<svg class="price__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
-          '</div>' +
-        '</article>';
-
-      (bySection[p.section] = bySection[p.section] || []).push(card);
-    });
-
-    Object.keys(bySection).forEach(function (section) {
-      var el = $(SECTION_IDS[section] || "");
-      if (!el) return;
       el.hidden = false;
-      el.innerHTML = '<h3 class="group__title">' + (SECTION_TITLES[section] || section) + '</h3>' +
-        '<div class="grid grid--single">' + bySection[section].join("") + '</div>';
+      el.innerHTML =
+        '<h3 class="group__title">' + (SECTION_TITLES[p.section] || p.section) + '</h3>' +
+        '<div class="grid grid--single">' +
+          '<article class="card" role="button" tabindex="0" data-product="' + p.id + '">' +
+            '<div class="card__media"><img class="card__img" src="' + (first.photo || "") + '" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
+            '<div class="card__info">' +
+              '<div class="card__text">' +
+                '<h3 class="card__name">' + p.name + '</h3>' +
+                '<p class="card__desc">' + (p.desc || "") + '</p>' +
+              '</div>' +
+              '<span class="price"><b>' + p.price + '</b><span class="price__cur">ج.م</span>' +
+              '<svg class="price__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
+            '</div>' +
+          '</article>' +
+        '</div>';
     });
 
-    Array.prototype.forEach.call(document.querySelectorAll(".card__img"), function (img) { guardImage(img); blendPhoto(img); });
+    if (sections.indexOf("بناطيل") !== -1) {
+      var tp = $("tabPants");
+      if (tp) tp.hidden = false;
+    }
+
     bindCards();
     return true;
   }
@@ -1053,7 +962,6 @@
       var productsUrl = urls[0] || "";
       var shippingUrl = urls[1] || "";
       var townsUrl = urls[2] || "";
-      var settingsUrl = urls[3] || "";
 
       var live = productsUrl
         ? fetch(productsUrl, { cache: "no-store" }).then(function (r) {
@@ -1066,13 +974,6 @@
         ? fetch(shippingUrl, { cache: "no-store" })
             .then(function (r) { return r.ok ? r.text() : ""; })
             .then(function (text) { applyShipping(csvRows(text)); })
-            .catch(function () {})
-        : Promise.resolve();
-
-      var settings = settingsUrl
-        ? fetch(settingsUrl, { cache: "no-store" })
-            .then(function (r) { return r.ok ? r.text() : ""; })
-            .then(function (text) { applySettings(csvRows(text)); })
             .catch(function () {})
         : Promise.resolve();
 
@@ -1095,38 +996,12 @@
             .catch(function () {});
         });
 
-      Promise.all([settings, products, ship, towns]).then(function () {
+      Promise.all([products, ship, towns]).then(function () {
         paintBadges();
         route();
         paintStructuredData();
-        paintHomeExtras();
       });
     });
-  }
-
-  /* ---------- home extras driven by the settings tab ---------- */
-
-  function paintHomeExtras() {
-    var note = $("collectionNote");
-    if (note) {
-      note.innerHTML = "كل قطعة " + SETTINGS.base_price + " ج.م — مقاسات من M لـ XXL<br>دوس على أي موديل تشوف الألوان والمقاسات";
-    }
-
-    var wa = $("homeWa");
-    if (wa) {
-      var show = String(SETTINGS.whatsapp_block || "").trim() === "نعم";
-      wa.hidden = !show;
-      if (show) {
-        wa.innerHTML = '<section class="order">' +
-          '<h2 class="order__title">عايز تسأل قبل ما تطلب؟</h2>' +
-          '<p class="order__text">كلمنا على واتساب وابعتلنا المقاس أو الطباعة اللي محتاجها.</p>' +
-          '<a class="btn btn--solid" href="' + waLink() + '" target="_blank" rel="noopener">كلمنا على واتساب</a>' +
-        '</section>';
-      }
-    }
-
-    var closed = $("shopClosed");
-    if (closed) closed.hidden = shopOpen();
   }
 
   /* ---------- structured data for search ---------- */
