@@ -391,7 +391,7 @@
         '</div>' +
 
         '<div class="pp__head">' +
-          '<h1 class="pp__title">' + p.name + '</h1>' +
+          '<h2 class="pp__title">' + p.name + '</h2>' +
           '<p class="pp__desc">' + (p.desc || "") + '</p>' +
           '<p class="pp__price"><b id="ppPrice">' + p.price + '</b><span>ج.م</span></p>' +
         '</div>' +
@@ -454,7 +454,7 @@
 
     if (c && c.photo) {
       refs.img.src = c.photo;
-      refs.img.alt = p.name + (c.name ? " — " + c.name : "");
+      refs.img.alt = p.name + (c.name ? " — اللون " + c.name : "") + (p.desc ? " — " + p.desc : "") + " — Oneway";
       refs.img.hidden = false;
       refs.noPhoto.hidden = true;
     } else {
@@ -878,7 +878,7 @@
         '<h3 class="group__title">' + (SECTION_TITLES[p.section] || p.section) + '</h3>' +
         '<div class="grid grid--single">' +
           '<article class="card" role="button" tabindex="0" data-product="' + p.id + '">' +
-            '<div class="card__media"><img class="card__img" src="' + (first.photo || "") + '" alt="' + p.name + '" loading="lazy"></div>' +
+            '<div class="card__media"><img class="card__img" src="' + (first.photo || "") + '" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
             '<div class="card__info">' +
               '<div class="card__text">' +
                 '<h3 class="card__name">' + p.name + '</h3>' +
@@ -999,7 +999,110 @@
       Promise.all([products, ship, towns]).then(function () {
         paintBadges();
         route();
+        paintStructuredData();
       });
+    });
+  }
+
+  /* ---------- structured data for search ---------- */
+
+  function paintStructuredData() {
+    var items = [];
+    Object.keys(PRODUCTS).forEach(function (id, i) {
+      var p = PRODUCTS[id];
+      if (!p || !p.name) return;
+      items.push({
+        "@type": "ListItem",
+        "position": i + 1,
+        "item": {
+          "@type": "Product",
+          "name": p.name,
+          "description": p.desc || p.name,
+          "image": "https://oneway-shop.github.io/" + ((p.colours[0] && p.colours[0].photo) || "assets/img/og.jpg"),
+          "brand": { "@type": "Brand", "name": "Oneway" },
+          "offers": {
+            "@type": "Offer",
+            "price": String(p.price),
+            "priceCurrency": "EGP",
+            "availability": "https://schema.org/InStock",
+            "url": "https://oneway-shop.github.io/"
+          }
+        }
+      });
+    });
+    if (!items.length) return;
+
+    var data = { "@context": "https://schema.org", "@type": "ItemList", "itemListElement": items };
+    var el = document.getElementById("ld-products");
+    if (!el) {
+      el = document.createElement("script");
+      el.type = "application/ld+json";
+      el.id = "ld-products";
+      document.head.appendChild(el);
+    }
+    el.textContent = JSON.stringify(data);
+  }
+
+  /* ---------- install as an app ---------- */
+
+  var installEvent = null;
+
+  function showInstallBar(hint) {
+    var bar = document.getElementById("installBar");
+    if (!bar || localStorage.getItem("oneway-install-hidden") === "1") return;
+    var h = document.getElementById("installHint");
+    if (h && hint) h.textContent = hint;
+    bar.hidden = false;
+  }
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    installEvent = e;
+    showInstallBar("يفتح زي التطبيق، وأسرع في كل مرة.");
+  });
+
+  window.addEventListener("appinstalled", function () {
+    installEvent = null;
+    var bar = document.getElementById("installBar");
+    if (bar) bar.hidden = true;
+  });
+
+  (function wireInstall() {
+    var bar = document.getElementById("installBar");
+    var btn = document.getElementById("installBtn");
+    var close = document.getElementById("installClose");
+    if (!bar || !btn) return;
+
+    close.addEventListener("click", function () {
+      bar.hidden = true;
+      try { localStorage.setItem("oneway-install-hidden", "1"); } catch (e) {}
+    });
+
+    btn.addEventListener("click", function () {
+      if (installEvent) {
+        installEvent.prompt();
+        installEvent.userChoice.then(function () { installEvent = null; bar.hidden = true; });
+        return;
+      }
+      var hint = document.getElementById("installHint");
+      if (hint) {
+        hint.textContent = "من سفاري: اضغط زر المشاركة تحت، وبعدين «إضافة إلى الشاشة الرئيسية».";
+      }
+    });
+
+    var ua = navigator.userAgent || "";
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (isIOS && !standalone) {
+      setTimeout(function () { showInstallBar("من سفاري: اضغط زر المشاركة تحت، وبعدين «إضافة إلى الشاشة الرئيسية»."); }, 2500);
+    }
+  })();
+
+  /* ---------- service worker ---------- */
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
     });
   }
 
