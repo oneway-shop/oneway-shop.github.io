@@ -1418,11 +1418,29 @@
     updateShown = true;
   }
 
+  function currentBuild() {
+    var tag = document.querySelector('script[src*="assets/js/app.js"]');
+    var src = tag ? tag.getAttribute("src") : "";
+    var m = src.match(/v=(\d+)/);
+    return m ? m[1] : "";
+  }
+
+  function checkDeployVersion() {
+    fetch("index.html?cb=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (html) {
+        var m = html.match(/assets\/js\/app\.js\?v=(\d+)/);
+        if (m && currentBuild() && m[1] !== currentBuild()) showUpdate();
+      })
+      .catch(function () {});
+  }
+
   function checkForUpdate() {
     if (document.hidden || updateShown) return;
     if (Date.now() - lastCheck < 45000) return;        /* never hammer the sheet */
     if (midCheckout()) return;                         /* do not nag over a half-filled order */
     lastCheck = Date.now();
+    checkDeployVersion();
     sourceUrls().then(function (urls) {
       if (!urls[0]) return null;
       return fetch(urls[0], { cache: "no-store" })
