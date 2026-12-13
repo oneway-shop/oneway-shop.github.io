@@ -407,6 +407,10 @@
     viewHome.hidden = which !== "home";
     viewProduct.hidden = which !== "product";
     viewCart.hidden = which !== "cart";
+    var vCats = $("view-cats");
+    var vCat = $("view-cat");
+    if (vCats) vCats.hidden = which !== "cats";
+    if (vCat) vCat.hidden = which !== "cat";
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
       t.classList.toggle("is-active", t.getAttribute("data-tab") === which);
     });
@@ -429,6 +433,65 @@
     bar.hidden = !isHomeRoute();
   }
 
+  /* ---------- categories, built from the sheet's section column ---------- */
+
+  function cardHtml(p, id) {
+    var first = (p.colours || []).filter(function (c) { return c.photo; })[0] || (p.colours || [])[0] || { photo: "" };
+    return '<article class="card" role="button" tabindex="0" data-product="' + id + '">' +
+      '<div class="card__media"><img class="card__img" src="' + (first.photo || "") + '" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
+      '<div class="card__info">' +
+        '<div class="card__text">' +
+          '<h3 class="card__name">' + p.name + '</h3>' +
+          '<p class="card__desc">' + (p.desc || "") + '</p>' +
+        '</div>' +
+        '<span class="price"><b>' + p.price + '</b><span class="price__cur">ج.م</span>' +
+        '<svg class="price__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function sectionOrder() {
+    var out = [];
+    Object.keys(PRODUCTS).forEach(function (id) {
+      var p = PRODUCTS[id];
+      if (p && p.section && out.indexOf(p.section) === -1) out.push(p.section);
+    });
+    return out;
+  }
+
+  function sectionPhoto(sec) {
+    var photo = "";
+    Object.keys(PRODUCTS).forEach(function (id) {
+      var p = PRODUCTS[id];
+      if (photo || !p || p.section !== sec) return;
+      (p.colours || []).forEach(function (c) { if (!photo && c.photo) photo = c.photo; });
+    });
+    return photo;
+  }
+
+  function renderCats() {
+    var host = $("catsList");
+    if (!host) return;
+    host.innerHTML = sectionOrder().map(function (sec) {
+      var photo = sectionPhoto(sec);
+      return '<a class="catcard" href="#/c/' + encodeURIComponent(sec) + '">' +
+        '<div class="catcard__media">' + (photo ? '<img src="' + photo + '" alt="" loading="lazy" decoding="async">' : '') + '</div>' +
+        '<div class="catcard__body"><h3>' + esc(sec) + '</h3>' +
+        '<span class="catcard__go">اتفرج<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
+        '</div></a>';
+    }).join("");
+  }
+
+  function renderCat(sec) {
+    var host = $("catGrid");
+    var title = $("catTitle");
+    if (title) title.textContent = sec || "";
+    if (!host) return;
+    host.innerHTML = Object.keys(PRODUCTS).filter(function (id) {
+      return PRODUCTS[id] && PRODUCTS[id].section === sec;
+    }).map(function (id) { return cardHtml(PRODUCTS[id], id); }).join("");
+  }
+
   function route() {
     var h = location.hash || "";
     if (h === "#collection" || h === "#hoodies" || h === "#pants") revealCollection();
@@ -438,6 +501,9 @@
       openProduct(decodeURIComponent(m[1]));
       return;
     }
+    if (h === "#/cats") { renderCats(); showView("cats"); window.scrollTo(0, 0); return; }
+    var mc = h.match(/^#\/c\/(.+)$/);
+    if (mc) { renderCat(decodeURIComponent(mc[1])); showView("cat"); window.scrollTo(0, 0); return; }
     if (h === "#/cart") {
       renderCart();
       showView("cart");
