@@ -113,11 +113,14 @@
     msg += "الدفع: " + (checkout.prepay ? "دفعت مقدمًا" : "عند الاستلام") + "\n\n";
     msg += lines.join("\n") + "\n";
 
-    var ship = shippingFor();
-    if (ship > 0) {
-      msg += "الشحن (" + checkout.gov + "): " + ship + " ج.م\n";
-      msg += "الإجمالي: " + (cartSum() + ship) + " ج.م";
-    } else if (checkout.gov && hasShippingTable()) {
+    var info = shippingInfo();
+    if (info.kind === "free") {
+      msg += "الشحن (" + info.label + "): مجاني\n";
+      msg += "الإجمالي: " + cartSum() + " ج.م";
+    } else if (info.kind === "town" || info.kind === "gov") {
+      msg += "الشحن (" + info.label + "): " + info.price + " ج.م\n";
+      msg += "الإجمالي: " + (cartSum() + info.price) + " ج.م";
+    } else if (info.kind === "unknown") {
       msg += "الشحن: يتحدد على واتساب\n";
       msg += "الإجمالي قبل الشحن: " + cartSum() + " ج.م";
     } else {
@@ -197,6 +200,100 @@
   function hasShippingTable() {
     for (var k in SHIPPING) { if (SHIPPING[k] > 0) return true; }
     return false;
+  }
+
+  var TOWNS = []; /* [{label, price, keys:[normalised aliases]}] from the towns tab */
+
+  function normArabic(v) {
+    return String(v == null ? "" : v)
+      .toLowerCase()
+      .replace(/[\u064B-\u0652\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/[^0-9a-z\u0621-\u064A]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function applyTowns(table) {
+    if (!table || table.length < 2) return;
+    var head = table[0].map(function (h) { return h.trim(); });
+    var ni = head.indexOf("المكان");
+    if (ni === -1) ni = 0;
+    var pi = -1, ai = -1;
+    head.forEach(function (h, i) {
+      if (i === ni) return;
+      if (pi === -1 && /سعر|شحن|price/i.test(h)) pi = i;
+      if (ai === -1 && /بديل|اسم|alias/i.test(h)) ai = i;
+    });
+    if (pi === -1) pi = ni === 0 ? 1 : 0;
+
+    for (var i = 1; i < table.length; i++) {
+      var r = table[i];
+      if (!r) continue;
+      var label = (r[ni] || "").trim();
+      var raw = String(r[pi] == null ? "" : r[pi]).replace(/[^\d.]/g, "");
+      if (!label || !raw) continue;
+      var price = parseFloat(raw);
+      if (!isFinite(price) || price < 0) continue;
+
+      var keys = [normArabic(label)];
+      if (ai !== -1) {
+        String(r[ai] || "").split(",").forEach(function (alias) {
+          var k = normArabic(alias);
+          if (k) keys.push(k);
+        });
+      }
+      TOWNS.push({ label: label, price: price, keys: keys.filter(Boolean) });
+    }
+  }
+
+  /* first matching row wins, in the sheet's own order: specific rows sit above the markaz rule */
+  function townMatch() {
+    var a = normArabic(checkout.address);
+    if (!a) return null;
+    for (var i = 0; i < TOWNS.length; i++) {
+      var t = TOWNS[i];
+      for (var j = 0; j < t.keys.length; j++) {
+        if (t.keys[j] && a.indexOf(t.keys[j]) !== -1) return t;
+      }
+    }
+    return null;
+  }
+
+  function shippingInfo() {
+    var t = townMatch();
+    if (t) return { kind: t.price > 0 ? "town" : "free", price: t.price, label: t.label };
+
+    var p = checkout.gov ? SHIPPING[checkout.gov] : 0;
+    if (p > 0) return { kind: "gov", price: p, label: checkout.gov };
+    if (checkout.gov && hasShippingTable()) return { kind: "unknown", price: 0, label: checkout.gov };
+    return { kind: "none", price: 0, label: checkout.gov };
+  }
+
+  function totalsParts() {
+    var info = shippingInfo();
+    var sums, note;
+
+    if (info.kind === "free") {
+      sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن (' + esc(info.label) + ')</span><b class="is-free">مجاني</b></div>' +
+             '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي</span><b>' + money(cartSum()) + '</b></div>';
+      note = "التوصيل داخل " + esc(info.label) + " مجاني، والشحن علينا.";
+    } else if (info.kind === "town" || info.kind === "gov") {
+      sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن (' + esc(info.label) + ')</span><b>' + money(info.price) + '</b></div>' +
+             '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي</span><b>' + money(cartSum() + info.price) + '</b></div>';
+      note = "الشحن محسوب على " + esc(info.label) + ".";
+    } else if (info.kind === "unknown") {
+      sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن (' + esc(info.label) + ')</span><b class="is-soft">يتحدد على واتساب</b></div>' +
+             '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي قبل الشحن</span><b>' + money(cartSum()) + '</b></div>';
+      note = "سعر الشحن للمحافظة دي لسه مش متحدد، وهنأكده على واتساب.";
+    } else {
+      sums = '<div class="cartpage__sum"><span>الإجمالي قبل الشحن</span><b>' + money(cartSum()) + '</b></div>';
+      note = "مصاريف الشحن بتتضاف حسب محافظتك في الخطوة الجاية";
+    }
+
+    return { sums: sums, note: note };
   }
 
   function shippingFor() {
@@ -599,22 +696,10 @@
       '<p class="cform__err" id="formErr" hidden>كمّل الاسم والتلفون والموقع قبل ما تبعت الطلب.</p>' +
     '</section>';
 
-    var ship = shippingFor();
-    var sums, note;
-    if (ship > 0) {
-      sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن (' + esc(checkout.gov) + ')</span><b>' + money(ship) + '</b></div>' +
-             '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي</span><b>' + money(cartSum() + ship) + '</b></div>';
-      note = "الشحن محسوب على محافظة " + esc(checkout.gov);
-    } else if (checkout.gov && hasShippingTable()) {
-      sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن (' + esc(checkout.gov) + ')</span><b class="is-soft">يتحدد على واتساب</b></div>' +
-             '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي قبل الشحن</span><b>' + money(cartSum()) + '</b></div>';
-      note = "سعر الشحن للمحافظة دي لسه مش متحدد، وهنأكده على واتساب.";
-    } else {
-      sums = '<div class="cartpage__sum"><span>الإجمالي قبل الشحن</span><b>' + money(cartSum()) + '</b></div>';
-      note = "مصاريف الشحن بتتضاف حسب محافظتك في الخطوة الجاية";
-    }
+    var parts = totalsParts();
+    var sums = parts.sums, note = parts.note;
 
-    var foot = '<div class="cartpage__box">' + sums +
+    var foot = '<div class="cartpage__box" id="cartBox">' + sums +
       '<p class="cartpage__note">' + note + '</p>' +
       '<a class="cartpage__checkout" id="cartOrder" href="' + WA + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
         '<span>إتمام الطلب</span>' +
@@ -721,10 +806,16 @@
     var box = $("formErr");
     if (box && !Object.keys(checkoutErrors()).length) box.hidden = true;
 
-    if (field === "gov") {
-      var y = window.scrollY;
-      renderCart();
-      window.scrollTo(0, y);
+    if (field === "gov" || field === "address") {
+      var box2 = $("cartBox");
+      if (box2) {
+        var parts2 = totalsParts();
+        box2.innerHTML = parts2.sums + '<p class="cartpage__note">' + parts2.note + '</p>' +
+          '<a class="cartpage__checkout" id="cartOrder" href="' + WA + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
+            '<span>إتمام الطلب</span>' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg>' +
+          '</a>';
+      }
       return;
     }
     syncCheckoutLink();
@@ -870,6 +961,7 @@
     sourceUrls().then(function (urls) {
       var productsUrl = urls[0] || "";
       var shippingUrl = urls[1] || "";
+      var townsUrl = urls[2] || "";
 
       var live = productsUrl
         ? fetch(productsUrl, { cache: "no-store" }).then(function (r) {
@@ -885,6 +977,13 @@
             .catch(function () {})
         : Promise.resolve();
 
+      var towns = townsUrl
+        ? fetch(townsUrl, { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.text() : ""; })
+            .then(function (text) { applyTowns(csvRows(text)); })
+            .catch(function () {})
+        : Promise.resolve();
+
       var products = live
         .then(function (text) {
           var table = csvRows(text);
@@ -897,7 +996,7 @@
             .catch(function () {});
         });
 
-      Promise.all([products, ship]).then(function () {
+      Promise.all([products, ship, towns]).then(function () {
         paintBadges();
         route();
       });

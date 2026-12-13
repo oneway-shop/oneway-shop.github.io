@@ -995,3 +995,5 @@ body.sheet-open { overflow: hidden; }
 .cartpage__sum--ship b { font-size: 15px; font-weight: 700; color: var(--ink); }
 .cartpage__sum--ship b.is-soft { font-weight: 600; color: var(--muted); font-size: 13.5px; }
 .cartpage__sum--total { margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(91, 18, 32, 0.12); }
+
+.cartpage__sum--ship b.is-free { color: #4d6b3f; font-weight: 800; }

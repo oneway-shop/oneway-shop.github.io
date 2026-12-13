@@ -1,4 +1,5 @@
 # المنتجات بتتقرأ من Google Sheet مباشرة
-# السطر الأول: شيت المنتجات (تاب المنتجات) — السطر التاني: شيت الشحن (تاب الشحن)
+# سطر 1: شيت المنتجات — سطر 2: شيت الشحن — سطر 3: شيت أماكن الشحن
 https://docs.google.com/spreadsheets/d/10waalKLG_J633IrF-ziQTmjlwqWzrPBOxMmKw4VA2G4/export?format=csv&gid=1930190761
 https://docs.google.com/spreadsheets/d/10waalKLG_J633IrF-ziQTmjlwqWzrPBOxMmKw4VA2G4/export?format=csv&gid=1813322381
+https://docs.google.com/spreadsheets/d/10waalKLG_J633IrF-ziQTmjlwqWzrPBOxMmKw4VA2G4/export?format=csv&gid=1765544265
