@@ -1076,9 +1076,6 @@
     var bySection = {};
 
     products.forEach(function (p) {
-      var sectionEl = $(SECTION_IDS[p.section] || "");
-      if (!sectionEl) return;
-
       PRODUCTS[p.id] = {
         name: p.name, desc: p.desc, price: p.price, printFee: p.printFee,
         sizes: p.sizes, colours: p.colours, section: p.section
