@@ -1178,3 +1178,41 @@ img.is-broken { opacity: 0; }
 
 /* trousers photos are shot on white, same treatment as the jpg product photos */
 .card__img[src*="trousers-"] { mix-blend-mode: multiply; }
+
+/* ---------- update bar ---------- */
+
+.update {
+  position: fixed;
+  inset-inline: 14px;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px);
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid rgba(91, 18, 32, 0.16);
+  border-radius: 14px;
+  padding: 8px 10px;
+  box-shadow: 0 12px 26px -18px rgba(91, 18, 32, 0.6);
+}
+.update__text { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--ink, #2a1b1e); }
+.update__btn {
+  border: 0;
+  background: var(--burgundy);
+  color: #fbf1e9;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 9px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.update__close {
+  border: 0;
+  background: transparent;
+  color: var(--muted, #8a7a7c);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}

@@ -1223,6 +1223,7 @@
 
       var products = live
         .then(function (text) {
+          sheetStamp = text;
           var table = csvRows(text);
           if (!applyData(table)) throw new Error("empty sheet");
         })
@@ -1386,7 +1387,15 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        reg.addEventListener("updatefound", function () {
+          var w = reg.installing;
+          if (!w) return;
+          w.addEventListener("statechange", function () {
+            if (w.state === "installed" && navigator.serviceWorker.controller) showUpdate();
+          });
+        });
+      }).catch(function () {});
     });
   }
 
@@ -1398,21 +1407,44 @@
     return !!(checkout && (checkout.name || checkout.phone || checkout.address || checkout.gov));
   }
 
-  var lastRefresh = 0;
+  var sheetStamp = "";
+  var lastCheck = 0;
+  var updateShown = false;
 
-  function autoRefresh() {
-    if (document.hidden) return;
-    if (Date.now() - lastRefresh < 45000) return;      /* never hammer the sheet */
-    var h = location.hash || "";
-    if (h.indexOf("#/p/") === 0) return;               /* leave a product page alone mid-pick */
-    if (midCheckout()) return;                         /* never wipe a half-filled order */
-    lastRefresh = Date.now();
-    loadProducts();
+  function showUpdate() {
+    var bar = $("updateBar");
+    if (!bar || updateShown) return;
+    bar.hidden = false;
+    updateShown = true;
   }
 
-  setInterval(function () { if (!document.hidden) autoRefresh(); }, 60000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) autoRefresh(); });
-  window.addEventListener("focus", autoRefresh);
+  function checkForUpdate() {
+    if (document.hidden || updateShown) return;
+    if (Date.now() - lastCheck < 45000) return;        /* never hammer the sheet */
+    if (midCheckout()) return;                         /* do not nag over a half-filled order */
+    lastCheck = Date.now();
+    sourceUrls().then(function (urls) {
+      if (!urls[0]) return null;
+      return fetch(urls[0], { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (text) { if (sheetStamp && text && text !== sheetStamp) showUpdate(); })
+        .catch(function () {});
+    }).catch(function () {});
+  }
+
+  setInterval(function () { if (!document.hidden) checkForUpdate(); }, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) checkForUpdate(); });
+  window.addEventListener("focus", checkForUpdate);
+
+  (function wireUpdateBar() {
+    var btn = $("updateBtn");
+    var close = $("updateClose");
+    if (btn) btn.addEventListener("click", function () { location.reload(); });
+    if (close) close.addEventListener("click", function () {
+      var bar = $("updateBar");
+      if (bar) bar.hidden = true;
+    });
+  })();
 
   paintBadges();
   paintHero();
