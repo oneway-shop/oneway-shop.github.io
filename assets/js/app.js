@@ -412,8 +412,27 @@
     });
   }
 
+  function revealCollection() {
+    var c = document.getElementById("collection");
+    if (c) c.hidden = false;
+  }
+
+  function isHomeRoute() {
+    var h = location.hash || "";
+    return h === "" || h === "#" || h === "#/";
+  }
+
+  function syncInstallBar() {
+    var bar = document.getElementById("installBar");
+    if (!bar || !installArmed) return;
+    if (localStorage.getItem("oneway-install-hidden") === "1") { bar.hidden = true; return; }
+    bar.hidden = !isHomeRoute();
+  }
+
   function route() {
     var h = location.hash || "";
+    if (h === "#collection" || h === "#hoodies" || h === "#pants") revealCollection();
+    syncInstallBar();
     var m = h.match(/^#\/p\/(.+)$/);
     if (m) {
       openProduct(decodeURIComponent(m[1]));
@@ -433,6 +452,11 @@
   }
 
   window.addEventListener("hashchange", route);
+
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href="#collection"]') : null;
+    if (a) revealCollection();
+  });
 
   /* ---------- product page ---------- */
 
@@ -1190,13 +1214,15 @@
   /* ---------- install as an app ---------- */
 
   var installEvent = null;
+  var installArmed = false;
 
   function showInstallBar(hint) {
     var bar = document.getElementById("installBar");
     if (!bar || localStorage.getItem("oneway-install-hidden") === "1") return;
     var h = document.getElementById("installHint");
     if (h && hint) h.textContent = hint;
-    bar.hidden = false;
+    installArmed = true;
+    bar.hidden = !isHomeRoute();
   }
 
   window.addEventListener("beforeinstallprompt", function (e) {
