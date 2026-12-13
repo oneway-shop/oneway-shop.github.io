@@ -1414,6 +1414,8 @@
   function showUpdate() {
     var bar = $("updateBar");
     if (!bar || updateShown) return;
+    var install = $("installBar");
+    if (install) install.hidden = true;      /* one bar at a time */
     bar.hidden = false;
     updateShown = true;
   }
