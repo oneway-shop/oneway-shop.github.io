@@ -1054,7 +1054,12 @@
           desc: get("desc"),
           price: parseInt(priceCell, 10),
           sort: parseInt(get("sort"), 10) || 9999,
-          printFee: parseInt(get("print_fee"), 10) || SETTINGS.print_price,
+          printFee: (function () {
+            var pf = get("print_fee");
+            if (pf === "") return SETTINGS.print_price;
+            var n = parseInt(pf, 10);
+            return isNaN(n) ? SETTINGS.print_price : n;
+          })(),
           sizes: get("sizes") ? get("sizes").split(",").map(function (x) { return x.trim(); }).filter(Boolean) : SIZES.slice(),
           colours: []
         };
