@@ -141,7 +141,7 @@
       return (i + 1) + ") " + l.name +
         " — اللون: " + l.colour +
         " — المقاس: " + l.size +
-        " — " + (l.print ? "طباعة على ذوقك (+" + (l.printFee || SETTINGS.print_price) + ")" : "بدون طباعة") +
+        " — " + (l.print ? (printFeeOf(l) === 0 ? "طباعة على ذوقك (مجاني)" : "طباعة على ذوقك (+" + printFeeOf(l) + ")") : "بدون طباعة") +
         " — الكمية: " + l.qty;
     });
 
@@ -261,6 +261,11 @@
 
   function saveCheckout() {
     try { localStorage.setItem(CHECKOUT_KEY, JSON.stringify(checkout)); } catch (e) {}
+  }
+
+  function printFeeOf(p) {
+    var f = p ? p.printFee : null;
+    return (typeof f === "number" && !isNaN(f)) ? f : SETTINGS.print_price;
   }
 
   function esc(v) {
@@ -615,7 +620,7 @@
             '<button type="button" class="seg__btn" data-act="print" data-v="0">من غير طباعة</button>' +
             '<button type="button" class="seg__btn" data-act="print" data-v="1">طباعة على ذوقك</button>' +
           '</div>' +
-          '<p class="printcard__note">الطباعة بتضيف ' + (p.printFee || SETTINGS.print_price) + ' ج.م على القطعة</p>' +
+          '<p class="printcard__note">' + (printFeeOf(p) === 0 ? "الطباعة مجانية على القطعة" : "الطباعة بتضيف " + printFeeOf(p) + " ج.م على القطعة") + '</p>' +
         '</section>' +
 
         '<div class="buybar">' +
@@ -643,7 +648,7 @@
 
   function unitPrice() {
     var p = PRODUCTS[state.id];
-    return p.price + (printApplies() ? (p.printFee || SETTINGS.print_price) : 0);
+    return p.price + (printApplies() ? printFeeOf(p) : 0);
   }
 
   function paintProduct() {
@@ -800,7 +805,7 @@
         photo: (state.colour && state.colour.photo) || "",
         price: p.price,
         print: printApplies(),
-        printFee: p.printFee || SETTINGS.print_price,
+        printFee: printFeeOf(p),
         qty: state.qty
       });
       paintBadges();
@@ -828,7 +833,7 @@
     }
 
     var lines = cart.map(function (l, i) {
-      var linePrice = (l.price + (l.print ? (l.printFee || SETTINGS.print_price) : 0)) * l.qty;
+      var linePrice = (l.price + (l.print ? printFeeOf(l) : 0)) * l.qty;
       return '<li class="cline">' +
         '<div class="cline__media">' + (l.photo ? '<img src="' + l.photo + '" alt="' + l.name + '" class="' + (/\.(jpe?g|png)(\?|$)/i.test(l.photo) ? "photo-blend" : "") + '">' : '') + '</div>' +
         '<div class="cline__body">' +
