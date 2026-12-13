@@ -521,6 +521,8 @@
       return PRODUCTS[id] && PRODUCTS[id].section === sec;
     }).map(function (id) { return cardHtml(PRODUCTS[id], id); }).join("");
     host.innerHTML = html || '<p class="cats__empty">مفيش قطع في القسم ده لسه.</p>';
+    Array.prototype.forEach.call(host.querySelectorAll(".card__img"), function (img) { guardImage(img); blendPhoto(img); });
+    bindCards();
   }
 
   function route() {
