@@ -164,7 +164,10 @@
       nm.textContent = line.name;
       var opts = document.createElement("p");
       opts.className = "cart__opts";
-      opts.textContent = line.colour + " · " + line.size + " · " + PRICE + " ج.م";
+      opts.textContent = line.colour + " · " + line.size;
+      var priceEl = document.createElement("p");
+      priceEl.className = "cart__price";
+      priceEl.textContent = PRICE + " ج.م";
       var rm = document.createElement("button");
       rm.type = "button";
       rm.className = "cart__remove";
@@ -173,7 +176,7 @@
         cart.splice(idx, 1);
         cartSave(); cartRender();
       });
-      meta.appendChild(nm); meta.appendChild(opts); meta.appendChild(rm);
+      meta.appendChild(nm); meta.appendChild(opts); meta.appendChild(priceEl); meta.appendChild(rm);
 
       var qty = document.createElement("div");
       qty.className = "cart__qty";
