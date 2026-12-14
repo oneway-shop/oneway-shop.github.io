@@ -950,7 +950,7 @@
         '<p class="field__hint" id="payHint" hidden>هتطلب منك تبعت صورة التحويل في نفس الشات بعد الطلب.</p>' +
         '<div class="paynum" id="payNum" hidden>' +
           '<span class="paynum__label">حوّل المبلغ على الرقم ده</span>' +
-          '<b class="paynum__num" dir="ltr">01108285041</b>' +
+          '<b class="paynum__num" dir="ltr">' + esc(siteText("transfer_number")) + '</b>' +
           '<span class="paynum__hint">وبعد ما تحوّل، ابعت صورة التحويل على واتساب.</span>' +
         '</div>' +
       '</div>' +
@@ -1234,6 +1234,68 @@
     }
   }
 
+  /* ---------- his own text and links, from the بيانات الموقع tab ---------- */
+
+  var SITE = {};   /* key -> value, straight from the tab */
+
+  /* used when a row is empty, so the site never changes by itself */
+  var SITE_FALLBACK = {
+    brand_line: "كل قطعة وراها فكرة، وكل تصميم معمول عشان يبقى مختلف.\nإنت مش بتشتري قطعة وخلاص… إنت بتختار ستايل معمول بروح One Way 🇪🇬🖤",
+    instagram: "https://www.instagram.com/onewayofficial.eg",
+    tiktok: "https://www.tiktok.com/@one.way0000",
+    facebook: "https://www.facebook.com/share/1CrLCY7N9u/",
+    whatsapp_channel: "https://whatsapp.com/channel/0029VbE6nywLdQeWa3Yz0B0r",
+    transfer_number: "01108285041",
+    size_guide: "M ٥٥–٧٠ / L ٧٠–٨٢ / XL ٨٢–٩٥ / XXL ٩٥–١١٠"
+  };
+
+  function siteText(key) {
+    var v = SITE[key];
+    v = v == null ? "" : String(v).trim();
+    return v || SITE_FALLBACK[key] || "";
+  }
+
+  function parseSizeGuide(text) {
+    var out = {};
+    String(text || "").split("/").forEach(function (part) {
+      var m = part.trim().match(/^([A-Za-z]+)\s+(.+)$/);
+      if (!m) return;
+      var size = m[1].toUpperCase();
+      if (SIZES.indexOf(size) === -1) return;
+      out[size] = m[2].trim();
+    });
+    if (Object.keys(out).length) SIZE_WEIGHT = out;
+  }
+
+  function paintSiteText() {
+    var html = siteText("brand_line").split(/\r?\n/).map(esc).join("<br>");
+    var hero = document.querySelector(".hero__intro");
+    if (hero) hero.innerHTML = html;
+    var footLine = document.querySelector(".foot__line");
+    if (footLine) footLine.innerHTML = html;
+
+    [["instagram", "instagram"], ["tiktok", "tiktok"], ["facebook", "facebook"], ["whatsapp_channel", "whatsapp"]]
+      .forEach(function (pair) {
+        var a = document.querySelector('.foot__link[data-site="' + pair[1] + '"]');
+        var v = siteText(pair[0]);
+        if (a && v) a.setAttribute("href", v);
+      });
+
+    parseSizeGuide(siteText("size_guide"));
+  }
+
+  function applySiteText(table) {
+    if (!table || !table.length) return;
+    for (var i = 1; i < table.length; i++) {
+      var r = table[i];
+      if (!r) continue;
+      var k = String(r[0] || "").trim();
+      if (!k || k.charAt(0) === "#") continue;
+      SITE[k] = r[1] == null ? "" : String(r[1]);
+    }
+    paintSiteText();
+  }
+
   function loadProducts() {
     sourceUrls().then(function (urls) {
       var productsUrl = urls[0] || "";
@@ -1241,6 +1303,7 @@
       var townsUrl = urls[2] || "";
       var settingsUrl = urls[3] || "";
       var sectionsUrl = urls[4] || "";
+      var siteUrl = urls[5] || "";
 
       var live = productsUrl
         ? fetch(productsUrl, { cache: "no-store" }).then(function (r) {
@@ -1270,6 +1333,13 @@
             .catch(function () {})
         : Promise.resolve();
 
+      var site = siteUrl
+        ? fetch(siteUrl, { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.text() : ""; })
+            .then(function (text) { applySiteText(csvRows(text)); })
+            .catch(function () {})
+        : Promise.resolve();
+
       var towns = townsUrl
         ? fetch(townsUrl, { cache: "no-store" })
             .then(function (r) { return r.ok ? r.text() : ""; })
@@ -1290,7 +1360,7 @@
             .catch(function () {});
         });
 
-      Promise.all([settings, sections, products, ship, towns]).then(function () {
+      Promise.all([settings, sections, products, ship, towns, site]).then(function () {
         paintBadges();
         renderGroups();
         route();
