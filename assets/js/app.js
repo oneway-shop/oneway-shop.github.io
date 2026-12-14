@@ -600,9 +600,21 @@
   window.addEventListener("hashchange", route);
 
   document.addEventListener("click", function (e) {
-    var a = e.target && e.target.closest ? e.target.closest('a[href="#collection"]') : null;
+    /* bottom bar: always land on the tab's own screen, even when the hash already matches */
+    var tab = e.target && e.target.closest ? e.target.closest("a.tab") : null;
+    if (tab) {
+      e.preventDefault();
+      var href = tab.getAttribute("href") || "#/";
+      if (location.hash === href) route();
+      else location.hash = href;
+      return;
+    }
+    var a = e.target.closest ? e.target.closest('a[href="#collection"]') : null;
     if (a) revealCollection();
   });
+
+  /* a page restored from the back-forward cache keeps its old DOM: put the right screen back */
+  window.addEventListener("pageshow", function (e) { if (e.persisted) route(); });
 
   /* ---------- product page ---------- */
 
@@ -882,7 +894,7 @@
       return '<div class="cartpage">' + head +
         '<div class="cartpage__empty">' +
           '<p>السلة فاضية.</p>' +
-          '<a class="btn btn--solid" href="#collection">اتفرج على الموديلات</a>' +
+          '<a class="btn btn--solid" href="#/cats">اتفرج على الموديلات</a>' +
         '</div></div>';
     }
 
