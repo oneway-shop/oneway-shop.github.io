@@ -595,8 +595,10 @@ body.sheet-open { overflow: hidden; }
     padding: 38px 34px;
   }
   .hero__watermark { top: 26px; font-size: 118px; }
+  .hero__figure { grid-column: 1; grid-row: 1; }
   .hero__img { grid-column: 1; width: min(100%, 330px); margin: 0 auto; }
-  .hero__body { grid-column: 2; margin-top: 0; }
+  .hero__body { grid-column: 2; grid-row: 1; margin-top: 0; }
+  .hero__intro { grid-column: 1 / -1; grid-row: 2; margin-top: 6px; }
   .hero__title { font-size: 44px; }
 }
 
@@ -1268,12 +1270,13 @@ img.is-broken { opacity: 0; }
 .foot__link svg { width: 17px; height: 17px; }
 .foot__link:focus-visible { outline: 2px solid var(--burgundy); outline-offset: 3px; }
 
-/* his own brand line, under the «كل الموديلات» heading */
-.collection__intro {
-  margin: 2px auto 20px;
-  max-width: 46ch;
+/* his own brand line, on the home screen under the «اتفرج على المجموعة» button */
+.hero__intro {
+  margin: 16px auto 0;
+  padding-inline: 16px;
+  max-width: 40ch;
   text-align: center;
-  font-size: 14px;
-  line-height: 1.95;
+  font-size: 13.5px;
+  line-height: 1.9;
   color: rgba(33, 30, 28, 0.78);
 }
