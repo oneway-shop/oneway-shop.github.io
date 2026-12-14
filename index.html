@@ -248,28 +248,91 @@
 
 <script src="assets/js/app.js?v=56" defer></script>
 <script>
-/* Oneway: تسجيل الطلب في تاب «الطلبات» قبل فتح واتساب */
+/* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
   var EP = "https://script.google.com/macros/s/AKfycbyeB8suxVi2D5rLiGr3IWInsoXjoMIsXcbSDNnAD0FvWWJRTWeQEGk1UOEZWbdBXnGBbg/exec";
+  var PK = "oneway-pending-order-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
   function shipOf(t) { var m = t.match(/الشحن[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
+  function getPending() { try { return JSON.parse(localStorage.getItem(PK) || "null"); } catch (e) { return null; } }
+  function setPending(p) { try { localStorage.setItem(PK, JSON.stringify(p)); } catch (e) {} }
+  function clearPending() { try { localStorage.removeItem(PK); } catch (e) {} }
+
+  function bar(msgHtml) {
+    var el = document.getElementById("orderBar");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "orderBar";
+      el.style.cssText = "position:fixed;left:0;right:0;bottom:64px;z-index:99;margin:8px;padding:12px 14px;border-radius:14px;background:#fff4f2;border:1px solid #e4b8ae;color:#3a2a24;font:15px/1.5 system-ui,sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.12)";
+      document.body.appendChild(el);
+    }
+    el.innerHTML = msgHtml;
+    el.hidden = false;
+    return el;
+  }
+  function hideBar() { var el = document.getElementById("orderBar"); if (el) el.hidden = true; }
+
+  function send(payload) {
+    return fetch(EP, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
+      .then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
+      .then(function (j) { if (!j || j.ok !== true) throw new Error("bad"); return true; });
+  }
+
+  function done(payload) {
+    clearPending(); hideBar();
+    var box = document.getElementById("cartBox");
+    if (box) box.innerHTML = '<div class="cartpage__done"><b>تم استلام طلبك</b><p>هنكلمك على ' + (payload.phone || "رقمك") + ' لتأكيد التوصيل.</p></div>';
+  }
+
+  function fail(payload, waHref, second) {
+    setPending(payload);
+    if (second && waHref) {
+      bar('لسه مش قادرين نبعت الطلب. طلبك محفوظ على جهازك.<br><a href="' + waHref + '" target="_blank" rel="noopener" style="color:#8a2b1e;font-weight:700">حصلت مشكلة، ابعتلنا على واتساب</a>');
+    } else {
+      bar('مقدرناش نبعت الطلب. طلبك محفوظ على جهازك.<br><b id="orderRetry" style="cursor:pointer;color:#8a2b1e;text-decoration:underline">حاول تاني</b>');
+    }
+  }
+
+  function wireRetry() {
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || !t.id || t.id !== "orderRetry") return;
+      var p = getPending();
+      if (!p) { hideBar(); return; }
+      t.textContent = "بنبعت...";
+      send(p).then(function () { done(p); }).catch(function () { fail(p, p.wa, true); });
+    }, true);
+  }
+
   document.addEventListener("click", function (e) {
     var a = e.target && e.target.closest ? e.target.closest("#cartOrder") : null;
     if (!a) return;
-    try {
-      var href = a.getAttribute("href") || "";
-      var txt = decodeURIComponent((href.split("text=")[1] || "").replace(/\+/g, " "));
-      var cart = JSON.parse(localStorage.getItem("oneway-cart-v1") || "[]");
-      var co = JSON.parse(localStorage.getItem("oneway-checkout-v1") || "{}");
-      fetch(EP, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          name: co.name || "", phone: co.phone || "", gov: co.gov || "",
-          address: co.address || "", pay: co.prepay ? "دفعت مقدمًا" : "عند الاستلام",
-          note: co.note || "", ship: shipOf(txt), total: totalOf(txt),
-          items: cart.map(function (l) { return { n: l.name + " - " + l.colour + " - " + l.size, q: l.qty }; })
-        }), keepalive: true });
-    } catch (err) {}
+    e.preventDefault();
+    if (a.getAttribute("data-busy") === "1") return;
+    a.setAttribute("data-busy", "1");
+    var href = a.getAttribute("href") || "";
+    var label = a.querySelector("span");
+    if (label) label.textContent = "بنبعت الطلب...";
+    var txt = "";
+    try { txt = decodeURIComponent((href.split("text=")[1] || "").replace(/\+/g, " ")); } catch (err) {}
+    var cart = [], co = {};
+    try { cart = JSON.parse(localStorage.getItem("oneway-cart-v1") || "[]"); } catch (err) {}
+    try { co = JSON.parse(localStorage.getItem("oneway-checkout-v1") || "{}"); } catch (err) {}
+    var payload = {
+      name: co.name || "", phone: co.phone || "", gov: co.gov || "",
+      address: co.address || "", pay: co.prepay ? "دفعت مقدمًا" : "عند الاستلام",
+      note: co.note || "", ship: shipOf(txt), total: totalOf(txt), wa: href,
+      items: cart.map(function (l) { return { n: l.name + " - " + l.colour + " - " + l.size, q: l.qty }; })
+    };
+    send(payload).then(function () { done(payload); }).catch(function () {
+      a.setAttribute("data-busy", "0");
+      if (label) label.textContent = "إتمام الطلب";
+      fail(payload, href, false);
+    });
   }, true);
+
+  wireRetry();
+  if (getPending()) bar('عندك طلب لسه مبعتش. طلبك محفوظ على جهازك.<br><b id="orderRetry" style="cursor:pointer;color:#8a2b1e;text-decoration:underline">حاول تاني</b>');
 })();
 </script>
 </body>
