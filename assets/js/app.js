@@ -491,6 +491,22 @@
     return out;
   }
 
+  /* one group per section, in the order the الأقسام tab gives, so the hoodie leads */
+  var GROUPS = {};
+
+  function renderGroups() {
+    var host = $("collectionGroups");
+    if (!host) return;
+    var order = sectionOrder().filter(function (s) { return GROUPS[s]; });
+    Object.keys(GROUPS).forEach(function (s) { if (order.indexOf(s) === -1) order.push(s); });
+    host.innerHTML = order.map(function (section) {
+      return '<div class="group"><h3 class="group__title">' + esc(SECTION_TITLES[section] || section) + '</h3>' +
+        '<div class="grid grid--single">' + GROUPS[section].join("") + '</div></div>';
+    }).join("");
+    Array.prototype.forEach.call(host.querySelectorAll(".card__img"), function (img) { guardImage(img); blendPhoto(img); });
+    bindCards();
+  }
+
   function sectionPhoto(sec) {
     var fromTab = "";
     SECTIONS.forEach(function (s) { if (!fromTab && s.name === sec && s.photo) fromTab = s.photo; });
@@ -1108,13 +1124,8 @@
       (bySection[p.section] = bySection[p.section] || []).push(card);
     });
 
-    Object.keys(bySection).forEach(function (section) {
-      var el = $(SECTION_IDS[section] || "");
-      if (!el) return;
-      el.hidden = false;
-      el.innerHTML = '<h3 class="group__title">' + (SECTION_TITLES[section] || section) + '</h3>' +
-        '<div class="grid grid--single">' + bySection[section].join("") + '</div>';
-    });
+    GROUPS = bySection;
+    renderGroups();
 
     Array.prototype.forEach.call(document.querySelectorAll(".card__img"), function (img) { guardImage(img); blendPhoto(img); });
     bindCards();
@@ -1236,6 +1247,7 @@
 
       Promise.all([settings, sections, products, ship, towns]).then(function () {
         paintBadges();
+        renderGroups();
         route();
         paintStructuredData();
         paintHomeExtras();
