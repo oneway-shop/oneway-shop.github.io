@@ -3,6 +3,7 @@
 
   var CART_KEY = "oneway-cart-v1";
   var SIZES = ["M", "L", "XL", "XXL"];
+  var SIZE_WEIGHT = { "M": "٥٥–٧٠", "L": "٧٠–٨٢", "XL": "٨٢–٩٥", "XXL": "٩٥–١١٠" };
   var PRICE = 550;
   var PRINT_FEE = 50;
 
@@ -635,6 +636,7 @@
         '<section class="pp__block">' +
           '<div class="pp__row"><span class="pp__label">المقاس</span><span class="pp__value" id="ppSizeName"></span></div>' +
           '<div class="sizes" id="ppSizes"></div>' +
+          '<p class="pp__sizehint" id="ppSizeHint" hidden></p>' +
         '</section>' +
 
         '<section class="printcard" id="ppPrintCard">' +
@@ -708,6 +710,12 @@
       b.setAttribute("aria-pressed", b.getAttribute("data-v") === state.size ? "true" : "false");
     });
 
+    if (refs.sizeHint) {
+      var range = state.sizePicked ? SIZE_WEIGHT[state.size] : "";
+      refs.sizeHint.hidden = !range;
+      refs.sizeHint.textContent = range ? "مناسب " + range + " كيلو — لو وزنك بين مقاسين، خد الأكبر" : "";
+    }
+
     var printedColour = !!(c && c.printed);
     if (refs.printCard) refs.printCard.hidden = printedColour;
 
@@ -729,13 +737,13 @@
   function openProduct(id) {
     var p = PRODUCTS[id];
     if (!p) { return; }   /* data may still be loading: keep the hash and retry after load */
-    state = { id: id, colour: (p.colours && p.colours[0]) || null, size: (p.sizes && p.sizes[0]) || SIZES[0], print: false, qty: 1 };
+    state = { id: id, colour: (p.colours && p.colours[0]) || null, size: (p.sizes && p.sizes[0]) || SIZES[0], sizePicked: false, print: false, qty: 1 };
 
     viewProduct.innerHTML = tplProduct(p);
     refs = {
       img: $("ppImg"), noPhoto: $("ppNoPhoto"), price: $("ppPrice"),
       colourName: $("ppColourName"), swatches: $("ppSwatches"),
-      sizeName: $("ppSizeName"), sizes: $("ppSizes"),
+      sizeName: $("ppSizeName"), sizes: $("ppSizes"), sizeHint: $("ppSizeHint"),
       print: $("ppPrint"), printCard: $("ppPrintCard"), qty: $("ppQty"), add: $("ppAdd"), ask: $("ppAsk")
     };
 
@@ -809,6 +817,7 @@
 
     if (act === "size") {
       state.size = el.getAttribute("data-v");
+      state.sizePicked = true;
       paintProduct();
       return;
     }
