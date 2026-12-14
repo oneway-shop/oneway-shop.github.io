@@ -1610,3 +1610,66 @@
   route();
   loadProducts();
 })();
+
+/* ---- footer: unique visitors count ---- */
+(function () {
+  var NS = "oneway-shop";
+  var KEY = "visitors";
+  var API = "https://abacus.jasoncameron.dev";
+
+  var box = document.getElementById("viewCount");
+  var num = document.getElementById("viewCountNum");
+  if (!box || !num) return;
+
+  var seen = false;
+  try { seen = localStorage.getItem("ow_visitor") === "1"; } catch (e) {}
+
+  fetch(API + "/" + (seen ? "get" : "hit") + "/" + NS + "/" + KEY, { mode: "cors" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d && typeof d.value === "number") {
+        num.textContent = String(d.value);
+        box.hidden = false;
+      }
+      try { localStorage.setItem("ow_visitor", "1"); } catch (e) {}
+    })
+    .catch(function () {});
+})();
+
+/* ---- footer: share button ---- */
+(function () {
+  var btn = document.getElementById("shareBtn");
+  var toast = document.getElementById("shareToast");
+  var timer = null;
+
+  function say() {
+    if (!toast) return;
+    toast.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(function () { toast.hidden = true; }, 2200);
+  }
+  function copyFallback(url) {
+    var ta = document.createElement("textarea");
+    ta.value = url;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    say();
+  }
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    var url = location.origin + location.pathname;
+    if (navigator.share) {
+      navigator.share({ title: "Oneway — هوديز وسويت شيرتات", text: "شوف Oneway", url: url })
+        .catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(say, function () { copyFallback(url); });
+    } else {
+      copyFallback(url);
+    }
+  });
+})();
