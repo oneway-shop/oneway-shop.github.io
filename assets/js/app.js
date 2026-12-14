@@ -1636,7 +1636,7 @@
     .catch(function () {});
 })();
 
-/* ---- footer: share button ---- */
+try{(function(){var N="oneway-shop",A="https://abacus.jasoncameron.dev",p=function(n){return(n<10?"0":"")+n},d=new Date(),k="visitors-"+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()),sa=false,sd=false;try{sa=localStorage.getItem("ow_visitor")==="1";sd=localStorage.getItem("ow_day")===k}catch(e){}function b(x,s){try{return fetch(A+"/"+(s?"get":"hit")+"/"+N+"/"+x,{mode:"cors",cache:"no-store"}).then(function(r){return r.json()}).catch(function(){})}catch(e){}}b("visitors",sa);b(k,sd);try{localStorage.setItem("ow_visitor","1");localStorage.setItem("ow_day",k)}catch(e){}})()}catch(e){}/* ---- footer: share button ---- */
 (function () {
   var btn = document.getElementById("shareBtn");
   var toast = document.getElementById("shareToast");
