@@ -155,7 +155,10 @@
     msg += lines.join("\n") + "\n";
 
     var info = shippingInfo();
-    if (info.kind === "free") {
+    if (info.kind === "offer") {
+      msg += "الشحن: مجاني (شحن مجاني فوق " + info.label + " جنيه)\n";
+      msg += "الإجمالي: " + cartSum() + " ج.م";
+    } else if (info.kind === "free") {
       msg += "الشحن (" + info.label + "): مجاني\n";
       msg += "الإجمالي: " + cartSum() + " ج.م";
     } else if (info.kind === "town" || info.kind === "gov") {
@@ -204,8 +207,18 @@
     whatsapp_number: "201145241274",
     base_price: PRICE,
     print_price: PRINT_FEE,
-    shop_open: "نعم"
+    shop_open: "نعم",
+    free_shipping_from: 0
   };
+
+  function arDigits(n) {
+    return String(n == null ? "" : n).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(+d); });
+  }
+
+  function freeShipFrom() {
+    var n = parseInt(SETTINGS.free_shipping_from, 10);
+    return isFinite(n) && n > 0 ? n : 0;
+  }
 
   function setting(name) { return SETTINGS[name]; }
   function waNumber() { return String(SETTINGS.whatsapp_number || "201145241274").replace(/[^0-9]/g, ""); }
@@ -227,7 +240,10 @@
       var k = (r[ki] || "").trim();
       var v = (r[vi] == null ? "" : String(r[vi])).trim();
       if (!k || !v) continue;
-      if (k === "base_price" || k === "print_price") {
+      if (k === "free_shipping_from") {
+        var fs = parseInt(v.replace(/[^\d]/g, ""), 10);
+        SETTINGS[k] = isFinite(fs) && fs > 0 ? fs : 0;
+      } else if (k === "base_price" || k === "print_price") {
         var n = parseInt(v.replace(/[^\d]/g, ""), 10);
         if (n > 0) SETTINGS[k] = n;
       } else {
@@ -358,6 +374,11 @@
   }
 
   function shippingInfo() {
+    var freeFrom = freeShipFrom();
+    if (freeFrom > 0 && cartSum() >= freeFrom) {
+      return { kind: "offer", price: 0, label: arDigits(freeFrom) };
+    }
+
     var t = townMatch();
     if (t) return { kind: t.price > 0 ? "town" : "free", price: t.price, label: t.label };
 
@@ -374,7 +395,11 @@
     var info = shippingInfo();
     var sums, note;
 
-    if (info.kind === "free") {
+    if (info.kind === "offer") {
+      sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن</span><b class="is-free">مجاني</b></div>' +
+             '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي</span><b>' + money(cartSum()) + '</b></div>';
+      note = "شحن مجاني فوق " + esc(info.label) + " جنيه.";
+    } else if (info.kind === "free") {
       sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن (' + esc(info.label) + ')</span><b class="is-free">مجاني</b></div>' +
              '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي</span><b>' + money(cartSum()) + '</b></div>';
       note = "التوصيل داخل " + esc(info.label) + " مجاني، والشحن علينا.";
@@ -432,6 +457,8 @@
     var vCat = $("view-cat");
     if (vCats) vCats.hidden = which !== "cats";
     if (vCat) vCat.hidden = which !== "cat";
+    var vPolicy = $("view-policy");
+    if (vPolicy) vPolicy.hidden = which !== "policy";
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
       t.classList.toggle("is-active", t.getAttribute("data-tab") === which);
     });
@@ -581,6 +608,7 @@
     if (h === "#/cats") { renderCats(); showView("cats"); window.scrollTo(0, 0); return; }
     var mc = h.match(/^#\/c\/(.+)$/);
     if (mc) { renderCat(decodeURIComponent(mc[1])); showView("cat"); window.scrollTo(0, 0); return; }
+    if (h === "#/policy") { showView("policy"); window.scrollTo(0, 0); return; }
     if (h === "#/cart") {
       renderCart();
       showView("cart");
@@ -1319,6 +1347,13 @@
   /* ---------- home extras driven by the settings tab ---------- */
 
   function paintHomeExtras() {
+    var offer = $("offerBar");
+    if (offer) {
+      var freeFrom = freeShipFrom();
+      offer.hidden = !(freeFrom > 0);
+      if (freeFrom > 0) offer.textContent = "شحن مجاني فوق " + arDigits(freeFrom) + " جنيه";
+    }
+
     var note = $("collectionNote");
     if (note) {
       note.innerHTML = "مقاسات من M لـ XXL<br>دوس على أي موديل تشوف الألوان والمقاسات";
