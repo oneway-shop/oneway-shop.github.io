@@ -534,12 +534,21 @@
     return photo;
   }
 
+  function sectionProductIds(sec) {
+    return Object.keys(PRODUCTS).filter(function (id) {
+      return PRODUCTS[id] && PRODUCTS[id].section === sec;
+    });
+  }
+
   function renderCats() {
     var host = $("catsList");
     if (!host) return;
     host.innerHTML = sectionOrder().map(function (sec) {
       var photo = sectionPhoto(sec);
-      return '<a class="catcard" href="#/c/' + encodeURIComponent(sec) + '">' +
+      var ids = sectionProductIds(sec);
+      /* a section with a single product opens that product straight away */
+      var href = ids.length === 1 ? "#/p/" + ids[0] : "#/c/" + encodeURIComponent(sec);
+      return '<a class="catcard" href="' + href + '">' +
         '<div class="catcard__media">' + (photo ? '<img src="' + photo + '" alt="" loading="lazy" decoding="async">' : '') + '</div>' +
         '<div class="catcard__body"><h3>' + esc(sec) + '</h3>' +
         '<span class="catcard__go">اتفرج<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
@@ -804,7 +813,11 @@
     var act = el.getAttribute("data-act");
     var p = PRODUCTS[state.id];
 
-    if (act === "back") { history.length > 1 ? history.back() : (location.hash = "#/"); return; }
+    if (act === "back") {
+      if (p && sectionProductIds(p.section).length === 1) { location.hash = "#/cats"; return; }
+      history.length > 1 ? history.back() : (location.hash = "#/");
+      return;
+    }
 
     if (act === "colour") {
       var name = el.getAttribute("data-name");
