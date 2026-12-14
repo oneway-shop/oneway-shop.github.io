@@ -1267,3 +1267,13 @@ img.is-broken { opacity: 0; }
 }
 .foot__link svg { width: 17px; height: 17px; }
 .foot__link:focus-visible { outline: 2px solid var(--burgundy); outline-offset: 3px; }
+
+/* his own brand line, under the «كل الموديلات» heading */
+.collection__intro {
+  margin: 2px auto 20px;
+  max-width: 46ch;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.95;
+  color: rgba(33, 30, 28, 0.78);
+}
