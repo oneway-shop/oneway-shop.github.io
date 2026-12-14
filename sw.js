@@ -1,12 +1,12 @@
 /* Oneway service worker — app shell + product photos, all paths relative to the site root */
-var CACHE = "oneway-v12";
+var CACHE = "oneway-v13";
 
 var SHELL = [
   "./",
   "index.html",
   "manifest.webmanifest",
-  "assets/css/style.css?v=48",
-  "assets/js/app.js?v=48",
+  "assets/css/style.css?v=49",
+  "assets/js/app.js?v=49",
   "assets/fonts/fonts.css",
   "assets/img/favicon.svg",
   "assets/img/icon-192.png",
