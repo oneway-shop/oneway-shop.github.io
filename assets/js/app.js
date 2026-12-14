@@ -675,7 +675,7 @@
             '<button type="button" class="seg__btn" data-act="print" data-v="0">من غير طباعة</button>' +
             '<button type="button" class="seg__btn" data-act="print" data-v="1">طباعة على ذوقك</button>' +
           '</div>' +
-          '<p class="printcard__note">' + (printFeeOf(p) === 0 ? "الطباعة مجانية على القطعة" : "الطباعة بتضيف " + printFeeOf(p) + " ج.م على القطعة") + '</p>' +
+          '<p class="printcard__note">لو عندك تصميم معين ابعتهولنا على واتساب' + (printFeeOf(p) === 0 ? "الطباعة مجانية على القطعة" : "الطباعة بتضيف " + printFeeOf(p) + " ج.م على القطعة") + '</p>' +
         '</section>' +
 
         '<div class="buybar">' +
