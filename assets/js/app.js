@@ -932,6 +932,11 @@
           '<button type="button" class="seg__btn" data-act="prepay" data-v="1">دفعت مقدمًا</button>' +
         '</div>' +
         '<p class="field__hint" id="payHint" hidden>هتطلب منك تبعت صورة التحويل في نفس الشات بعد الطلب.</p>' +
+        '<div class="paynum" id="payNum" hidden>' +
+          '<span class="paynum__label">حوّل المبلغ على الرقم ده</span>' +
+          '<b class="paynum__num" dir="ltr">01108285041</b>' +
+          '<span class="paynum__hint">وبعد ما تحوّل، ابعت صورة التحويل على واتساب.</span>' +
+        '</div>' +
       '</div>' +
 
       '<label class="field">' +
@@ -969,6 +974,8 @@
     }
     var hint = $("payHint");
     if (hint) hint.hidden = !checkout.prepay;
+    var paynum = $("payNum");
+    if (paynum) paynum.hidden = !checkout.prepay;
     syncCheckoutLink();
   }
 

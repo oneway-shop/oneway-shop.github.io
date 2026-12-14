@@ -1224,3 +1224,23 @@ img.is-broken { opacity: 0; }
   padding: 0 2px;
   cursor: pointer;
 }
+
+/* transfer number, only while «دفعت مقدمًا» is chosen */
+.paynum {
+  margin-top: 10px;
+  padding: 14px 16px;
+  border: 1px solid rgba(91, 18, 32, 0.2);
+  border-radius: 14px;
+  background: #fdf8f3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.paynum__label { font-size: 13px; color: rgba(33, 30, 28, 0.66); }
+.paynum__num {
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  color: var(--burgundy);
+  font-weight: 800;
+}
+.paynum__hint { font-size: 13px; line-height: 1.6; color: rgba(33, 30, 28, 0.66); }
