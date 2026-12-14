@@ -1244,3 +1244,26 @@ img.is-broken { opacity: 0; }
   font-weight: 800;
 }
 .paynum__hint { font-size: 13px; line-height: 1.6; color: rgba(33, 30, 28, 0.66); }
+
+/* footer social links: room for more of them side by side */
+.foot__social {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+.foot__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--burgundy);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 2px;
+  border-radius: 6px;
+}
+.foot__link svg { width: 17px; height: 17px; }
+.foot__link:focus-visible { outline: 2px solid var(--burgundy); outline-offset: 3px; }
