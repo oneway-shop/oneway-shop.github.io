@@ -346,9 +346,22 @@
     return null;
   }
 
+  /* a row in أماكن الشحن named exactly like the chosen governorate prices that governorate */
+  function govPlace() {
+    var g = normArabic(checkout.gov);
+    if (!g) return null;
+    for (var i = 0; i < TOWNS.length; i++) {
+      if (normArabic(TOWNS[i].label) === g) return TOWNS[i];
+    }
+    return null;
+  }
+
   function shippingInfo() {
     var t = townMatch();
     if (t) return { kind: t.price > 0 ? "town" : "free", price: t.price, label: t.label };
+
+    var gp = govPlace();
+    if (gp) return { kind: gp.price > 0 ? "gov" : "free", price: gp.price, label: checkout.gov };
 
     var p = checkout.gov ? SHIPPING[checkout.gov] : 0;
     if (p > 0) return { kind: "gov", price: p, label: checkout.gov };
