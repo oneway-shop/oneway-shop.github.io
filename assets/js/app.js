@@ -713,7 +713,7 @@
     if (refs.sizeHint) {
       var range = state.sizePicked ? SIZE_WEIGHT[state.size] : "";
       refs.sizeHint.hidden = !range;
-      refs.sizeHint.textContent = range ? "مناسب " + range + " كيلو — لو وزنك بين مقاسين، خد الأكبر" : "";
+      refs.sizeHint.textContent = range ? "مناسب تقريبًا " + range + " كيلو — لو وزنك بين مقاسين، خد الأكبر" : "";
     }
 
     var printedColour = !!(c && c.printed);
