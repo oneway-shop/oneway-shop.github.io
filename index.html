@@ -247,5 +247,30 @@
 </nav>
 
 <script src="assets/js/app.js?v=56" defer></script>
+<script>
+/* Oneway: تسجيل الطلب في تاب «الطلبات» قبل فتح واتساب */
+(function () {
+  var EP = "https://script.google.com/macros/s/AKfycbyeB8suxVi2D5rLiGr3IWInsoXjoMIsXcbSDNnAD0FvWWJRTWeQEGk1UOEZWbdBXnGBbg/exec";
+  function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
+  function shipOf(t) { var m = t.match(/الشحن[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("#cartOrder") : null;
+    if (!a) return;
+    try {
+      var href = a.getAttribute("href") || "";
+      var txt = decodeURIComponent((href.split("text=")[1] || "").replace(/\+/g, " "));
+      var cart = JSON.parse(localStorage.getItem("oneway-cart-v1") || "[]");
+      var co = JSON.parse(localStorage.getItem("oneway-checkout-v1") || "{}");
+      fetch(EP, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          name: co.name || "", phone: co.phone || "", gov: co.gov || "",
+          address: co.address || "", pay: co.prepay ? "دفعت مقدمًا" : "عند الاستلام",
+          note: co.note || "", ship: shipOf(txt), total: totalOf(txt),
+          items: cart.map(function (l) { return { n: l.name + " - " + l.colour + " - " + l.size, q: l.qty }; })
+        }), keepalive: true });
+    } catch (err) {}
+  }, true);
+})();
+</script>
 </body>
 </html>
