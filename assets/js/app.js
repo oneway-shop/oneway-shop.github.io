@@ -435,6 +435,9 @@
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
       t.classList.toggle("is-active", t.getAttribute("data-tab") === which);
     });
+    /* the brand line shows once per screen: above on home, in the footer everywhere else */
+    var foot = document.querySelector(".foot");
+    if (foot) foot.classList.toggle("foot--home", which === "home");
   }
 
   function revealCollection() {

@@ -386,6 +386,7 @@ section, .grid { scroll-margin-top: calc(var(--topbar-h) + 12px); }
   line-height: 1.85;
   opacity: 0.9;
 }
+.foot--home .foot__line { display: none; }
 .foot__brand {
   font-family: "Jost", system-ui, sans-serif;
   font-size: 11px;
