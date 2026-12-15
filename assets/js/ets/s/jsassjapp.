@@ -1,0 +1,2 @@
+/* app.js moved: the real bundle lives in assets/js/3-app.js */
+(function(){var s=document.createElement("script");s.src="assets/js/3-app.js?v=83";s.async=false;document.head.appendChild(s);})();
