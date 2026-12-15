@@ -1317,15 +1317,36 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     return "أخرى";
   }
   /* one row per device: the flag stops a second send, the sheet stops a second row */
+  function currentPhone() {
+    try {
+      var a = JSON.parse(localStorage.getItem("oneway-account-v1") || "null");
+      var p = a && a.phone ? String(a.phone).replace(/[^0-9]/g, "") : "";
+      return /^01[0-9]{9}$/.test(p) ? p : "";
+    } catch (e) { return ""; }
+  }
+  /* one row per device: the install is sent once, and the logged-in phone rides along.
+     if the row went in before he logged in, the phone is sent once more so it can attach. */
   function recordInstall() {
     var id = deviceId();
     if (!id) return;
-    try { if (localStorage.getItem("oneway-installed-v1") === "1") return; } catch (e) {}
+    var phone = currentPhone();
+    var installed = false, sentPhone = "";
+    try {
+      installed = localStorage.getItem("oneway-installed-v1") === "1";
+      sentPhone = localStorage.getItem("oneway-install-phone-v1") || "";
+    } catch (e) {}
+    if (installed && (!phone || phone === sentPhone)) return;
     var url = INSTALL_EP + "?action=install&device=" + encodeURIComponent(id) + "&platform=" + encodeURIComponent(platformName());
+    if (phone) url += "&phone=" + encodeURIComponent(phone);
     fetch(url, { method: "GET", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
       try {
         var d = JSON.parse(t);
-        if (d && d.ok) { try { localStorage.setItem("oneway-installed-v1", "1"); } catch (e) {} }
+        if (d && d.ok) {
+          try {
+            localStorage.setItem("oneway-installed-v1", "1");
+            if (phone) localStorage.setItem("oneway-install-phone-v1", phone);
+          } catch (e) {}
+        }
       } catch (e) {}
     }).catch(function () {});
   }
@@ -1447,6 +1468,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     else if (p === "terms") body.innerHTML = tplTerms();
     else if (p === "thanks") body.innerHTML = tplThanks();
     wireEyes();
+    try { if (a && a.phone) recordInstall(); } catch (e) {}
     window.scrollTo(0, 0);
   }
 
