@@ -414,26 +414,52 @@
     '</div>';
   }
 
+  function pendingCard(sv) {
+    return '<div class="tord">' +
+      '<div class="tord__top"><div><div class="tord__no" dir="ltr">' + esc(sv.no) + '</div>' +
+      '<div class="tord__date">بيتحدّث…</div></div></div>' +
+      '<div class="tord__items">بنجيب آخر حالة للطلب ده في الخلفية.</div>' +
+    '</div>';
+  }
+
+  function noteUnder(text) {
+    var n = document.getElementById("trackNote");
+    if (!n) {
+      n = document.createElement("p");
+      n.id = "trackNote";
+      n.className = "track__msg";
+      savedOut.appendChild(n);
+    }
+    n.hidden = false;
+    n.textContent = text;
+  }
+  function clearNote() {
+    var n = document.getElementById("trackNote");
+    if (n) { n.hidden = true; n.textContent = ""; }
+  }
+
+  /* the device answers first; the network only refreshes what is already on screen */
   function loadSaved() {
     var sv = savedOrder();
     if (!sv || !sv.no) { emptyState(); return; }
     if (!sv.phone) { savedHead.hidden = false; savedOut.innerHTML = '<p class="track__msg">محتاجين رقم الطلب ورقم التليفون مع بعض عشان نعرض الحالة.</p>'; return; }
     savedHead.hidden = false;
+
     var SCK = "oneway-last-status-v1";
     var cached = null;
     try { cached = JSON.parse(localStorage.getItem(SCK) || "null"); } catch (e) { cached = null; }
-    if (cached && cached.no === sv.no && cached.list && cached.list.length) {
-      savedOut.innerHTML = cardsHtml(cached.list);
-    } else {
-      savedOut.innerHTML = '<p class="track__msg">بنجيب حالة طلبك…</p>';
-    }
+    var haveCache = !!(cached && cached.no === sv.no && cached.list && cached.list.length);
+    savedOut.innerHTML = haveCache ? cardsHtml(cached.list) : pendingCard(sv);
+    clearNote();
+
     var settled = false;
     var guard = setTimeout(function () {
       if (settled) return;
       settled = true;
-      savedOut.innerHTML = '<p class="track__msg">السيرفر مش بيرد دلوقتي. دوس «تحديث» وجرب تاني.</p>';
+      noteUnder("مش قادرين نحدّث الحالة دلوقتي. دوس «تحديث».");
     }, 12000);
     function done() { settled = true; clearTimeout(guard); }
+
     Promise.resolve().then(function () { return api({ action: "track", order: sv.no, phone: sv.phone || "" }); }).then(function (d) {
       if (settled) return;
       done();
@@ -444,12 +470,13 @@
         try { localStorage.removeItem(SCK); } catch (e) {}
         return;
       }
-      savedOut.innerHTML = cardsHtml(list);
+      var html = cardsHtml(list);
+      if (html !== savedOut.innerHTML) savedOut.innerHTML = html;
       try { localStorage.setItem(SCK, JSON.stringify({ no: sv.no, list: list, t: Date.now() })); } catch (e) {}
     }).catch(function () {
       if (settled) return;
       done();
-      savedOut.innerHTML = '<p class="track__msg">مش قادر أوصل للسيرفر. دوس «تحديث».</p>';
+      noteUnder("مش قادرين نحدّث الحالة دلوقتي. دوس «تحديث».");
     });
   }
 
