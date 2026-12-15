@@ -1502,10 +1502,15 @@
       try { localStorage.setItem("oneway-install-hidden", "1"); } catch (e) {}
     });
 
-    btn.addEventListener("click", function () {
+    btn.addEventListener("click", function (ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
       if (installEvent) {
-        installEvent.prompt();
-        installEvent.userChoice.then(function () { installEvent = null; bar.hidden = true; });
+        var evt = installEvent;
+        installEvent = null;
+        try { evt.prompt(); } catch (e) {}
+        if (evt.userChoice && evt.userChoice.then) {
+          evt.userChoice.then(function (res) { if (res && res.outcome === "accepted") bar.hidden = true; }, function () {});
+        }
         return;
       }
       var hint = document.getElementById("installHint");
@@ -1519,6 +1524,15 @@
     var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     if (isIOS && !standalone) {
       setTimeout(function () { showInstallBar("من سفاري: اضغط زر المشاركة تحت، وبعدين «إضافة إلى الشاشة الرئيسية»."); }, 2500);
+    }
+
+    /* keep the bar visible while the app is not installed; the button only opens the real prompt */
+    if (!standalone) {
+      setTimeout(function () {
+        if (localStorage.getItem("oneway-install-hidden") === "1") return;
+        showInstallBar(null);
+        btn.disabled = !installEvent && !isIOS;
+      }, 1200);
     }
   })();
 
