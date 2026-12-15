@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>طلبات Oneway</title>
+<meta name="theme-color" content="#5B1220">
+<meta name="application-name" content="طلبات Oneway">
+<meta name="apple-mobile-web-app-title" content="طلبات Oneway">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png">
+<link rel="icon" href="/assets/img/icon-192.png" sizes="192x192" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream:#f7f1ea; --card:#fbf6f0; --blush:#f4e9e5; --burgundy:#5b1220; --burgundy-deep:#4a0e1a;
+    --ink:#211e1c; --muted:#8d7c76; --muted-soft:#a2918b; --line:rgba(91,18,32,.12);
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-text-size-adjust:100%; }
+  body {
+    margin:0; background:var(--cream); color:var(--ink);
+    font-family:"Almarai", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size:15px; line-height:1.65; -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(24px + env(safe-area-inset-bottom));
+  }
+  svg { fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+
+  .topbar {
+    position:sticky; top:0; z-index:20;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+    background:rgba(244,233,229,.96); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand { display:flex; flex-direction:column; line-height:1.1; }
+  .brand__word { font-size:15px; font-weight:800; letter-spacing:.18em; color:var(--burgundy); }
+  .brand__sub { font-size:11px; color:var(--muted); letter-spacing:.06em; margin-top:3px; }
+  .count { font-size:13px; color:var(--muted); }
+  .count b { color:var(--burgundy); font-size:15px; }
+
+  .wrap { max-width:720px; margin:0 auto; padding:14px; }
+
+  .card {
+    background:var(--card); border-radius:22px; padding:16px;
+    box-shadow:0 1px 0 rgba(91,18,32,.04);
+  }
+
+  /* ---------- gate ---------- */
+  .gate h1 { font-size:19px; font-weight:800; margin:0 0 4px; }
+  .gate p { margin:0 0 14px; font-size:13.5px; color:var(--muted); }
+  .field {
+    width:100%; height:54px; border-radius:16px; border:1.5px solid var(--line);
+    background:#fff; padding:0 16px; font-family:inherit; font-size:16px; color:var(--ink);
+  }
+  .field:focus { outline:none; border-color:rgba(91,18,32,.5); }
+  .btn {
+    display:flex; align-items:center; justify-content:center; width:100%; height:54px;
+    border:0; border-radius:999px; background:var(--burgundy); color:#fbf1e9;
+    font-family:inherit; font-size:16px; font-weight:700; cursor:pointer;
+    box-shadow:0 14px 24px -14px rgba(91,18,32,.75); margin-top:10px;
+  }
+  .btn:active { background:var(--burgundy-deep); transform:scale(.99); }
+  .btn[disabled] { opacity:.6; }
+  .btn--ghost { background:transparent; color:var(--burgundy); border:1.5px solid rgba(91,18,32,.4); box-shadow:none; }
+
+  .note { margin-top:12px; border-radius:14px; padding:11px 13px; font-size:13.5px; text-align:center; }
+  .note--err { background:#f8e2df; color:#9b2b20; }
+  .note--net { background:#fdf1d9; color:#8a5a12; }
+  .note--ok { background:#e4f2e6; color:#1f6b32; }
+
+  /* ---------- orders ---------- */
+  .bar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 2px 12px; }
+  .bar__t { font-size:14px; color:var(--muted); }
+  .bar__btn {
+    border:1.5px solid var(--line); background:transparent; color:var(--burgundy);
+    border-radius:999px; padding:9px 16px; font-family:inherit; font-size:13.5px; font-weight:700;
+  }
+  .list { display:grid; gap:12px; }
+  .order { background:var(--card); border-radius:22px; padding:14px 14px 12px; box-shadow:0 1px 0 rgba(91,18,32,.04); }
+  .order__top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .order__no { font-weight:800; font-size:16.5px; letter-spacing:.02em; }
+  .order__date { font-size:12px; color:var(--muted-soft); margin-top:2px; }
+  .pill { font-size:12.5px; font-weight:700; padding:5px 12px; border-radius:999px; background:rgba(91,18,32,.08); color:var(--burgundy); white-space:nowrap; }
+  .pill[data-st="اتسلم"] { background:#e4f2e6; color:#1f6b32; }
+  .pill[data-st="اتلغى"] { background:#f8e2df; color:#9b2b20; }
+  .pill[data-st="اتشحن"] { background:#e4edfa; color:#1f4d8a; }
+  .pill[data-st="بيتجهز"] { background:#fdf1d9; color:#8a5a12; }
+
+  .rows { margin-top:12px; display:grid; gap:7px; }
+  .row { display:flex; gap:8px; font-size:14px; align-items:baseline; }
+  .row__k { color:var(--muted); min-width:64px; flex:none; font-size:13px; }
+  .row__v { color:var(--ink); font-weight:700; }
+  .row__v--addr { font-weight:400; line-height:1.6; }
+  .tel { color:var(--burgundy); text-decoration:none; border-bottom:1px dotted rgba(91,18,32,.45); font-weight:700; }
+  .items { margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); display:grid; gap:4px; }
+  .item { display:flex; justify-content:space-between; gap:10px; font-size:13.5px; color:var(--ink); }
+  .item__q { color:var(--muted); flex:none; }
+  .total { margin-top:10px; display:flex; justify-content:space-between; align-items:baseline; }
+  .total__k { font-size:13px; color:var(--muted); }
+  .total__v { font-size:17px; font-weight:800; color:var(--burgundy); }
+  .note-line { margin-top:8px; font-size:13px; color:var(--muted); }
+
+  .acts { display:flex; gap:6px; margin-top:12px; flex-wrap:wrap; }
+  .acts button {
+    flex:1 1 auto; min-width:74px; border-radius:999px; padding:10px 8px;
+    border:1.5px solid var(--line); background:transparent; color:var(--ink);
+    font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;
+  }
+  .acts button[aria-pressed="true"] { background:var(--burgundy); color:#fbf1e9; border-color:var(--burgundy); }
+  .acts button[disabled] { opacity:.5; }
+
+  .empty { text-align:center; color:var(--muted); padding:34px 0; font-size:14px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand__word">ONEWAY</span>
+    <span class="brand__sub">لوحة الطلبات</span>
+  </div>
+  <span class="count" id="count"></span>
+</header>
+
+<div class="wrap">
+
+  <div class="card gate" id="gate">
+    <h1>طلبات Oneway</h1>
+    <p>اكتب الكود علشان تشوف الطلبات وتغيّر حالة كل طلب.</p>
+    <input class="field" id="code" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="الكود">
+    <button class="btn" id="go" type="button">دخول</button>
+    <div class="note note--err" id="gerr" hidden></div>
+  </div>
+
+  <div id="app" hidden>
+    <div class="bar">
+      <span class="bar__t">الأحدث فوق</span>
+      <button class="bar__btn" id="reload" type="button">تحديث</button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="note" id="msg" hidden></div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var EP = "https://script.google.com/macros/s/AKfycbyeB8suxVi2D5rLiGr3IWInsoXjoMIsXcbSDNnAD0FvWWJRTWeQEGk1UOEZWbdBXnGBbg/exec";
+  var STATES = ["اتسجل", "بيتجهز", "اتشحن", "اتسلم", "اتلغى"];
+  var code = "";
+  var cbId = 0;
+
+  function jsonp(params) {
+    return new Promise(function (res, rej) {
+      var name = "owcb" + (++cbId) + "_" + Date.now();
+      var s = document.createElement("script");
+      var t = setTimeout(function () { clean(); rej(new Error("timeout")); }, 15000);
+      function clean() { clearTimeout(t); try { delete window[name]; } catch (e) { window[name] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+      window[name] = function (d) { clean(); res(d); };
+      s.onerror = function () { clean(); rej(new Error("net")); };
+      var q = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+      s.src = EP + "?" + q + "&callback=" + name;
+      document.body.appendChild(s);
+    });
+  }
+
+  function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+
+  function setNote(el, text, kind) {
+    if (!text) { el.hidden = true; el.textContent = ""; return; }
+    el.hidden = false;
+    el.className = "note note--" + (kind || "net");
+    el.textContent = text;
+  }
+
+  function render(orders) {
+    var list = document.getElementById("list");
+    document.getElementById("count").innerHTML = "<b>" + orders.length + "</b> طلب";
+    if (!orders.length) { list.innerHTML = '<div class="empty">مفيش طلبات لسه</div>'; return; }
+    list.innerHTML = orders.map(function (o) {
+      var items = (o.items || []).map(function (i) {
+        return '<div class="item"><span>' + esc(i.n) + '</span><span class="item__q">× ' + i.q + '</span></div>';
+      }).join("");
+      return '<article class="order" data-no="' + esc(o.no) + '">' +
+        '<div class="order__top">' +
+          '<div><div class="order__no" dir="ltr">' + esc(o.no) + '</div>' +
+          '<div class="order__date">' + esc(o.t) + '</div></div>' +
+          '<span class="pill" data-st="' + esc(o.st) + '">' + esc(o.st) + '</span>' +
+        '</div>' +
+        '<div class="rows">' +
+          '<div class="row"><span class="row__k">الاسم</span><span class="row__v">' + esc(o.n) + '</span></div>' +
+          '<div class="row"><span class="row__k">التلفون</span><span class="row__v"><a class="tel" dir="ltr" href="tel:' + esc(o.ph) + '">' + esc(o.ph) + '</a></span></div>' +
+          '<div class="row"><span class="row__k">العنوان</span><span class="row__v row__v--addr">' + esc(o.g) + ' — ' + esc(o.a) + '</span></div>' +
+          '<div class="row"><span class="row__k">الدفع</span><span class="row__v">' + esc(o.pay) + '</span></div>' +
+        '</div>' +
+        (items ? '<div class="items">' + items + '</div>' : "") +
+        '<div class="total"><span class="total__k">الشحن ' + esc(o.ship) + ' ج.م</span><span class="total__v">' + esc(o.total) + ' ج.م</span></div>' +
+        (o.note ? '<div class="note-line">ملاحظة: ' + esc(o.note) + '</div>' : "") +
+        '<div class="acts">' + STATES.map(function (s) {
+          return '<button type="button" data-set="' + esc(s) + '" aria-pressed="' + (s === o.st) + '">' + esc(s) + '</button>';
+        }).join("") + '</div>' +
+      '</article>';
+    }).join("");
+  }
+
+  function load() {
+    return jsonp({ code: code, action: "orders" }).then(function (d) {
+      if (!d || d.ok !== true) {
+        var err = new Error("bad");
+        err.kind = (d && d.error === "code") ? "code" : "server";
+        throw err;
+      }
+      document.getElementById("gate").hidden = true;
+      document.getElementById("app").hidden = false;
+      render(d.orders || []);
+    });
+  }
+
+  function login() {
+    code = (document.getElementById("code").value || "").trim().toLowerCase();
+    var gerr = document.getElementById("gerr");
+    if (!code) { setNote(gerr, "اكتب الكود الأول.", "err"); return; }
+    document.getElementById("go").disabled = true;
+    setNote(gerr, "");
+    load().then(function () {
+      document.getElementById("go").disabled = false;
+      try { sessionStorage.setItem("ow-admin-code", code); } catch (e) {}
+    }).catch(function (e) {
+      document.getElementById("go").disabled = false;
+      if (e && e.kind === "code") setNote(gerr, "الكود غلط. اتأكد منه وجرب تاني.", "err");
+      else if (e && e.kind === "server") setNote(gerr, "السيرفر رد بخطأ. جرب تاني بعد شوية.", "net");
+      else setNote(gerr, "مش قادر أوصل للسيرفر — اتأكد من النت وجرب تاني.", "net");
+    });
+  }
+
+  document.getElementById("go").addEventListener("click", login);
+  document.getElementById("code").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); });
+
+  document.getElementById("reload").addEventListener("click", function () {
+    var msg = document.getElementById("msg");
+    setNote(msg, "بنجيب الطلبات…", "ok");
+    load().then(function () { setNote(msg, ""); })
+      .catch(function (e) {
+        setNote(msg, (e && e.kind === "code") ? "الكود غلط." : "مش قادر أوصل للسيرفر — اتأكد من النت وجرب تاني.", "net");
+      });
+  });
+
+  document.getElementById("list").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button[data-set]") : null;
+    if (!b) return;
+    var card = b.closest(".order");
+    var no = card.getAttribute("data-no");
+    var st = b.getAttribute("data-set");
+    var pill = card.querySelector(".pill");
+    if (st === pill.getAttribute("data-st")) return;
+    var msg = document.getElementById("msg");
+    b.disabled = true;
+    jsonp({ code: code, action: "setstatus", no: no, status: st }).then(function (d) {
+      b.disabled = false;
+      if (!d || d.ok !== true) throw new Error("bad");
+      pill.setAttribute("data-st", st);
+      pill.textContent = st;
+      Array.prototype.forEach.call(card.querySelectorAll("button[data-set]"), function (x) {
+        x.setAttribute("aria-pressed", x.getAttribute("data-set") === st);
+      });
+      setNote(msg, "الحالة اتغيرت لـ «" + st + "» في الشيت.", "ok");
+    }).catch(function () {
+      b.disabled = false;
+      setNote(msg, "مقدرناش نغيّر الحالة — اتأكد من النت وجرب تاني.", "net");
+    });
+  });
+
+  try {
+    var saved = sessionStorage.getItem("ow-admin-code");
+    if (saved) { code = saved; document.getElementById("code").value = saved; load().catch(function () {}); }
+  } catch (e) {}
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
