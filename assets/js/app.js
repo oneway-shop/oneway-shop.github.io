@@ -1025,6 +1025,7 @@
   function orderDone(no) {
     var phone = checkout.phone.trim();
     try { localStorage.setItem("oneway-last-order-v1", JSON.stringify({ no: no, phone: phone })); } catch (e) {}
+    try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}   /* once, right after the order lands */
     try { localStorage.removeItem(CHECKOUT_KEY); } catch (e) {}   /* the order is placed: drop the saved draft */
     cart = []; cartSave();
     if (!viewCart) return;
@@ -1437,7 +1438,6 @@
   function loadProducts() {
     sourceUrls().then(function (urls) {
       var productsUrl = urls[0] || "";
-      var shippingUrl = urls[1] || "";
       var townsUrl = urls[2] || "";
       var settingsUrl = urls[3] || "";
       var sectionsUrl = urls[4] || "";
@@ -1449,13 +1449,6 @@
             return r.text();
           })
         : Promise.reject(new Error("no sheet url"));
-
-      var ship = shippingUrl
-        ? fetch(shippingUrl, { cache: "no-store" })
-            .then(function (r) { return r.ok ? r.text() : ""; })
-            .then(function (text) { applyShipping(csvRows(text)); })
-            .catch(function () {})
-        : Promise.resolve();
 
       var settings = settingsUrl
         ? fetch(settingsUrl, { cache: "no-store" })
@@ -1498,7 +1491,7 @@
             .catch(function () {});
         });
 
-      Promise.all([settings, sections, products, ship, towns, site]).then(function () {
+      Promise.all([settings, sections, products, towns, site]).then(function () {
         paintBadges();
         renderGroups();
         route();
