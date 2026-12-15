@@ -1252,8 +1252,10 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   function tplSetPass() {
     var sub = (vmode === "signup")
       ? "الإيميل اتأكد. آخر خطوة: اختار كلمة السر اللي هتدخل بيها بعد كده."
-      : "الإيميل اتأكد. اكتب كلمة السر الجديدة وهندخلك بيها على طول.";
-    var btn = (vmode === "signup") ? "خلاص، اعمل الحساب" : "احفظ وادخل";
+      : (vmode === "addpass"
+        ? "الإيميل اتسجل على حسابك. آخر خطوة: اختار كلمة السر اللي هتدخل بيها من دلوقتي."
+        : "الإيميل اتأكد. اكتب كلمة السر الجديدة وهندخلك بيها على طول.");
+    var btn = (vmode === "signup") ? "خلاص، اعمل الحساب" : (vmode === "addpass" ? "احفظ وادخل" : "احفظ وادخل");
     return '<div class="acct__intro"><p>' + sub + '</p></div>' +
       '<div class="acct__form">' +
         '<label class="field"><span class="field__label">كلمة السر</span>' +
@@ -1309,7 +1311,9 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       if (d && d.ok === true) {
         acc.email = vnewmail;
         put(acc);
-        vmode = ""; vmail = ""; vnewmail = ""; vchstep = 0; vcodeUsed = ""; vchDone = true;
+        vchstep = 0; vcodeUsed = "";
+        if (vAddAcct) { vAddAcct = false; vmail = vnewmail; vnewmail = ""; vmode = "addpass"; go("setpass"); return; }
+        vmode = ""; vmail = ""; vnewmail = ""; vchDone = true;
         go("personal");
         return;
       }
@@ -1381,7 +1385,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '<label class="field"><span class="field__label">الإيميل</span>' +
         '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="email" value="' + esc(a.email) + '" dir="ltr">' +
         '<span class="field__err" id="err-email" hidden></span></label>' +
-      '<p class="acct__note acct__note--link"><button class="acct__link" type="button" id="acctChEmail">تغيير الإيميل</button></p>' +
+      '<p class="acct__note acct__note--link"><button class="acct__link" type="button" id="acctChEmail">' + (a.email ? "تغيير الإيميل" : "إضافة إيميل وكلمة سر") + '</button></p>' +
       '<label class="field"><span class="field__label">كلمة السر الحالية</span>' +
         '<input class="field__input" type="password" data-a="pass" value="" autocomplete="current-password" dir="ltr">' +
         '<span class="field__err" id="err-pass" hidden></span></label>' +
@@ -1557,7 +1561,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 
   /* the email-code screen: phone waiting for a code, the account it will unlock, and when a resend is allowed */
   var vphone = "", vnote = "", vpending = null, vneedEmail = false, vcodeErr = "", vresendAt = 0, vcodeTimer = null;
-  var vmode = "", vmail = "", vnewmail = "", vchstep = 0, vcodeUsed = "", vchDone = false;
+  var vmode = "", vmail = "", vnewmail = "", vchstep = 0, vcodeUsed = "", vchDone = false, vAddAcct = false;
   var vlastEmail = "", vlastMode = "", vlastPhone = null;
   window.addEventListener("beforeinstallprompt", function (e) {
     try { e.preventDefault(); } catch (err) {}
@@ -1659,7 +1663,8 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     var a = get();
     var p = page;
     if (!a && p !== "terms" && p !== "login" && p !== "code" && p !== "signup" && p !== "forgot" && p !== "setpass") p = "gate";
-    if (a && (p === "" || p === "signup" || p === "login" || p === "gate" || p === "forgot" || p === "setpass" ||
+    if (a && (p === "" || p === "signup" || p === "login" || p === "gate" || p === "forgot" ||
+        (p === "setpass" && vmode !== "addpass") ||
         (p === "code" && vmode !== "chold" && vmode !== "chnew"))) p = "profile";
     if (titleEl) titleEl.textContent = TITLES[p] || "حسابك";
     if (backEl) backEl.hidden = (p === "gate" || p === "signup" || p === "profile" || p === "login");
@@ -1985,7 +1990,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       return;
     }
     /* change email: verify the old address, then the new one, then write it */
-    if (t.closest("#acctChEmail")) { var accE = get() || {}; vmode = ""; vnewmail = ""; vcodeUsed = ""; vchstep = (accE.email ? 1 : 2); go("chemail"); return; }
+    if (t.closest("#acctChEmail")) { var accE = get() || {}; vmode = ""; vnewmail = ""; vcodeUsed = ""; vAddAcct = !accE.email; vchstep = (accE.email ? 1 : 2); go("chemail"); return; }
     if (t.closest("#acctChOld")) {
       var cob = t.closest("#acctChOld");
       if (cob.disabled) return;
@@ -2067,7 +2072,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       vb.disabled = true; vb.textContent = "بنتأكد…";
       var vq = "action=verifycode&code=" + encodeURIComponent(code);
       if (vmode === "forgot") vq += "&email=" + encodeURIComponent(vmail);
-      else vq += "&phone=" + encodeURIComponent(vphone);
+      else vq += "&phone=" + encodeURIComponent((vmode === "chold" || vmode === "chnew") ? (((get() || {}).phone) || vphone) : vphone);
       api(vq).then(function (d) {
         if (d && d.ok === true) {
           vcodeUsed = code;
