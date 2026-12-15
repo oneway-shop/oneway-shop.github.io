@@ -331,12 +331,12 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=69" defer></script>
+<script src="assets/js/app.js?v=70" defer></script>
 
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbztvpCDUwfgdMuQZwIVeRcjtVgeGMeaSfYQ6VBJ47fEXY6m4WBauKFcxFFeBklD8BAkkw/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzqTv_znN1BWKFvd_oPGftB3C5xKL8LiXnKy7mQcihGOwz5C1nAIUGs-pBT9eb3di72Gg/exec";
   var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
   var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
@@ -439,7 +439,7 @@
 <script>
 /* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbztvpCDUwfgdMuQZwIVeRcjtVgeGMeaSfYQ6VBJ47fEXY6m4WBauKFcxFFeBklD8BAkkw/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzqTv_znN1BWKFvd_oPGftB3C5xKL8LiXnKy7mQcihGOwz5C1nAIUGs-pBT9eb3di72Gg/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
   var savedOut = document.getElementById("trackSavedOut");
@@ -448,6 +448,7 @@
   var STEPS = ["اتسجل", "بيتجهز", "اتشحن", "اتسلم"];
 
   function api(params) {
+    if (params && params.phone && !params.tok) params.tok = tok();
     var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
     var ctl = window.AbortController ? new AbortController() : null;
     var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
@@ -558,7 +559,7 @@
 <script>
 /* Oneway: دردشة — إرسال فوري: الرسالة تظهر على طول، حالة صغيرة، منع التكرار، وطابور أوفلاين */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbztvpCDUwfgdMuQZwIVeRcjtVgeGMeaSfYQ6VBJ47fEXY6m4WBauKFcxFFeBklD8BAkkw/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzqTv_znN1BWKFvd_oPGftB3C5xKL8LiXnKy7mQcihGOwz5C1nAIUGs-pBT9eb3di72Gg/exec";
   var view = document.getElementById("view-chat");
   if (!view) return;
   var thread = document.getElementById("chatThread");
@@ -582,11 +583,16 @@
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
 
   function api(params) {
+    if (params && params.phone && !params.tok) params.tok = tok();
     var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
     return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow" })
       .then(function (r) { return r.text(); })
       .then(function (t) { return JSON.parse(t); });
   }
+
+  var TK = "oneway-chat-tok-v1";
+  function tok() { return get(TK); }
+  function setTok(v) { if (v) set(TK, v); }
 
   function savedPhone() {
     var p = get(KP);
@@ -628,7 +634,7 @@
       var id = img.getAttribute("data-att");
       if (!id) return;
       if (imgCache[id]) { img.src = imgCache[id]; return; }
-      api({ action: "img", id: id }).then(function (d) {
+      api({ action: "img", id: id, phone: savedPhone() }).then(function (d) {
         if (d && d.ok && d.uri) { imgCache[id] = d.uri; img.src = d.uri; }
       }).catch(function () {});
     });
@@ -654,6 +660,10 @@
     var ph = savedPhone();
     if (!ph) { render([]); return; }
     api({ action: "thread", phone: ph }).then(function (d) {
+      if (d && d.ok === false && d.error === "auth") {
+        thread.innerHTML = '<p class="chat__empty">المحادثة محمية على الجهاز ده. ابعت رسالة واحدة عشان تتفتح، وبعدها هتشوف كل رسايلك.</p>';
+        return;
+      }
       lastServer = (d && d.ok && d.messages) ? d.messages : [];
       render(lastServer);
       if (lastServer.some(function (m) { return m.from === "المحل" && !m.rd; })) {
@@ -670,6 +680,7 @@
   function sendItem(item, quiet) {
     return api({ action: "message", name: get(KN), phone: savedPhone(), text: item.x }).then(function (d) {
       if (!d || d.ok !== true) throw new Error("bad");
+      setTok(d.tok);
       local = local.filter(function (m) { return m.id !== item.id; });
       setJ(QK, local.filter(function (m) { return m.state === "sending" || m.state === "failed"; }));
       if (!quiet) load(); else render(lastServer);
