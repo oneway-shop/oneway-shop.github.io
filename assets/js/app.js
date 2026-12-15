@@ -981,15 +981,15 @@
 
     var foot = '<div class="cartpage__box" id="cartBox">' + sums +
       '<p class="cartpage__note">' + note + '</p>' +
-      '<a class="cartpage__checkout" id="cartOrder" href="' + waLink() + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
+      '<button class="cartpage__checkout" id="cartOrder" type="button">' +
         '<span>إتمام الطلب</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg>' +
-      '</a>' +
+      '</button>' +
     '</div>';
 
     return '<div class="cartpage">' + head +
       '<ul class="cartpage__list">' + lines + '</ul>' + form + foot +
-      '<p class="cartpage__foot-note">بنأكد التوصيل والدفع على واتساب قبل الشحن.</p>' +
+      '<p class="cartpage__foot-note">بنأكد التوصيل والدفع بالتليفون قبل الشحن.</p>' +
     '</div>';
   }
 
@@ -1007,6 +1007,67 @@
     syncCheckoutLink();
   }
 
+  function orderDone(no) {
+    var phone = checkout.phone.trim();
+    try { localStorage.setItem("oneway-last-order-v1", JSON.stringify({ no: no, phone: phone })); } catch (e) {}
+    cart = []; cartSave();
+    if (!viewCart) return;
+    viewCart.innerHTML = '<div class="cartpage"><div class="cartpage__box" style="text-align:center">' +
+      '<h2 style="font-size:19px;font-weight:800;margin:8px 0 2px">تم استلام طلبك</h2>' +
+      '<p style="color:#8d7c76;font-size:13px;margin:0 0 6px">رقم طلبك</p>' +
+      '<div dir="ltr" style="font-size:22px;font-weight:800;letter-spacing:.06em;color:#5b1220">' + esc(no) + '</div>' +
+      '<p style="color:#8d7c76;font-size:13px;margin:14px 0 0;line-height:1.7">هنكلمك على التلفون لتأكيد التوصيل والدفع.<br>تقدر تتابع حالة الطلب في أي وقت.</p>' +
+      '<a class="btn btn--solid" href="#/track" style="margin-top:16px;display:inline-flex">تابع حالة الطلب</a>' +
+    '</div></div>';
+    window.scrollTo(0, 0);
+  }
+
+  function orderFail() {
+    var b = document.getElementById("cartOrder");
+    if (b) { b.disabled = false; var sp = b.querySelector("span"); if (sp) sp.textContent = "إتمام الطلب"; }
+    var box = document.getElementById("formErr");
+    if (box) { box.hidden = false; box.textContent = "مقدرناش نبعت الطلب — اتأكد من النت وجرب تاني."; }
+  }
+
+  function submitOrder() {
+    var errs = checkoutErrors();
+    if (Object.keys(errs).length) {
+      showFieldErrors(errs);
+      var fb = document.getElementById("formErr");
+      if (fb) fb.hidden = false;
+      return;
+    }
+    var btn = document.getElementById("cartOrder");
+    if (btn) { btn.disabled = true; var sp2 = btn.querySelector("span"); if (sp2) sp2.textContent = "بنبعت الطلب…"; }
+    var info = shippingInfo();
+    var ship = (info.kind === "town" || info.kind === "gov") ? info.price : 0;
+    var items = cart.map(function (l) {
+      return { n: l.name + " — اللون: " + l.colour + " — المقاس: " + l.size + " — " + (l.print ? "طباعة على ذوقك" : "بدون طباعة"), q: l.qty };
+    });
+    var total = cartSum() + ship;
+    var qs = "action=order" +
+      "&name=" + encodeURIComponent(checkout.name.trim()) +
+      "&phone=" + encodeURIComponent(checkout.phone.trim()) +
+      "&gov=" + encodeURIComponent(checkout.gov) +
+      "&address=" + encodeURIComponent(checkout.address.trim()) +
+      "&pay=" + encodeURIComponent(checkout.prepay ? "دفعت مقدمًا" : "عند الاستلام") +
+      "&items=" + encodeURIComponent(JSON.stringify(items)) +
+      "&ship=" + ship + "&total=" + total +
+      "&note=" + encodeURIComponent(checkout.note.trim());
+    var ctl = window.AbortController ? new AbortController() : null;
+    var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { clearTimeout(tm); var d = JSON.parse(t); if (!d || d.ok !== true) throw new Error("bad"); orderDone(String(d.no || "")); })
+      .catch(function () { clearTimeout(tm); orderFail(); });
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("#cartOrder") : null;
+    if (!b) return;
+    e.preventDefault();
+    submitOrder();
+  });
   function syncCheckoutLink() {
     var a = $("cartOrder");
     if (a) a.setAttribute("href", waLink() + "?text=" + encodeURIComponent(cartMessage()));
@@ -1093,10 +1154,10 @@
       if (box2) {
         var parts2 = totalsParts();
         box2.innerHTML = parts2.sums + '<p class="cartpage__note">' + parts2.note + '</p>' +
-          '<a class="cartpage__checkout" id="cartOrder" href="' + waLink() + "?text=" + encodeURIComponent(cartMessage()) + '" target="_blank" rel="noopener">' +
+          '<button class="cartpage__checkout" id="cartOrder" type="button">' +
             '<span>إتمام الطلب</span>' +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg>' +
-          '</a>';
+          '</button>';
       }
       return;
     }
