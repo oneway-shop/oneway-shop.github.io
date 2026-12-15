@@ -325,12 +325,12 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=57" defer></script>
+<script src="assets/js/app.js?v=58" defer></script>
 
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbxgMJyo6wxcafB2pR-Zv6Fnnu6BbuKpyXw75n9rgcf8pA0J-TrCSRHupVQEB6Zpqlzuyw/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbwpvyx208L8YDtuJ8RPMvz1mhYzcB7rSabgOtIqS344ryor6Z0F5MUr73maFx2cO0KMuA/exec";
   var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
   var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
@@ -433,7 +433,7 @@
 <script>
 /* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbxgMJyo6wxcafB2pR-Zv6Fnnu6BbuKpyXw75n9rgcf8pA0J-TrCSRHupVQEB6Zpqlzuyw/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbwpvyx208L8YDtuJ8RPMvz1mhYzcB7rSabgOtIqS344ryor6Z0F5MUr73maFx2cO0KMuA/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
   var savedOut = document.getElementById("trackSavedOut");
@@ -471,6 +471,7 @@
         stepsHtml(o.st) +
         (items ? '<div class="tord__items">' + items + '</div>' : "") +
         '<div class="tord__total">الإجمالي: ' + esc(o.total) + ' ج.م</div>' +
+        ((o.st === 'اتلغى' || o.st === 'اتسلم') ? '<button type="button" data-del="' + esc(o.no) + '" style="display:block;margin:12px auto 2px;border:1px solid rgba(91,18,32,.22);background:#fff;color:#5b1220;border-radius:999px;padding:7px 16px;font-family:inherit;font-size:12.5px;font-weight:700;">حذف الطلب</button>' : '') +
       '</div>';
     }).join("");
   }
@@ -482,6 +483,23 @@
     try { return JSON.parse(localStorage.getItem(LAST) || "null"); } catch (e) { return null; }
   }
 
+  savedOut.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-del]") : null;
+    if (!b) return;
+    var no = b.getAttribute("data-del");
+    if (!confirm("متأكد إنك عايز تحذف الطلب " + no + " من عندك؟")) return;
+    var sv = savedOrder() || {};
+    b.disabled = true; b.textContent = "بنحذف…";
+    api({ action: "del", order: no, phone: sv.phone || "" }).then(function (d) {
+      if (!d || d.ok !== true) throw new Error("bad");
+      var card = b.closest(".tord");
+      if (card) card.remove();
+      if (!savedOut.querySelector(".tord")) emptyState();
+    }).catch(function () {
+      b.disabled = false; b.textContent = "حذف الطلب";
+      alert("مقدرناش نحذف الطلب. جرّب تاني.");
+    });
+  });
   function emptyState() {
     savedHead.hidden = true;
     savedOut.innerHTML = '<div class="track__empty">' +
@@ -534,7 +552,7 @@
 <script>
 /* Oneway: دردشة — إرسال فوري زي واتساب: الرسالة تظهر على طول، حالة صغيرة، منع التكرار، وطابور أوفلاين */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbxgMJyo6wxcafB2pR-Zv6Fnnu6BbuKpyXw75n9rgcf8pA0J-TrCSRHupVQEB6Zpqlzuyw/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbwpvyx208L8YDtuJ8RPMvz1mhYzcB7rSabgOtIqS344ryor6Z0F5MUr73maFx2cO0KMuA/exec";
   var view = document.getElementById("view-chat");
   if (!view) return;
   var thread = document.getElementById("chatThread");
