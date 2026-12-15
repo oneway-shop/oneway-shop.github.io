@@ -82,6 +82,7 @@
 .chat__empty { font-size:13.5px; color:var(--muted); text-align:center; margin:auto 0; }
 .chat__st { display:block; font-size:10.5px; margin-top:3px; opacity:.85; }
 .chat__st--err { color:#ffd7d0; }
+.chat__st--read { color:#7dd3a0; }
 .chat__b--them .chat__st--err { color:#b3261e; }
 .chat__retry { border:0; background:transparent; color:inherit; font-family:inherit; font-size:10.5px; font-weight:800; text-decoration:underline; padding:0 2px; cursor:pointer; }
 .chat__send[disabled] { opacity:.55; }
@@ -330,12 +331,12 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=67" defer></script>
+<script src="assets/js/app.js?v=68" defer></script>
 
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbzzq4Yw2QwVg-DjM3QbfZ4hLL9PVN-738RqICQL_MriKRS6IRGelFPLz6-FfUks1Vm8yQ/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbztvpCDUwfgdMuQZwIVeRcjtVgeGMeaSfYQ6VBJ47fEXY6m4WBauKFcxFFeBklD8BAkkw/exec";
   var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
   var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
@@ -438,7 +439,7 @@
 <script>
 /* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbzzq4Yw2QwVg-DjM3QbfZ4hLL9PVN-738RqICQL_MriKRS6IRGelFPLz6-FfUks1Vm8yQ/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbztvpCDUwfgdMuQZwIVeRcjtVgeGMeaSfYQ6VBJ47fEXY6m4WBauKFcxFFeBklD8BAkkw/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
   var savedOut = document.getElementById("trackSavedOut");
@@ -557,7 +558,7 @@
 <script>
 /* Oneway: دردشة — إرسال فوري: الرسالة تظهر على طول، حالة صغيرة، منع التكرار، وطابور أوفلاين */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbzzq4Yw2QwVg-DjM3QbfZ4hLL9PVN-738RqICQL_MriKRS6IRGelFPLz6-FfUks1Vm8yQ/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbztvpCDUwfgdMuQZwIVeRcjtVgeGMeaSfYQ6VBJ47fEXY6m4WBauKFcxFFeBklD8BAkkw/exec";
   var view = document.getElementById("view-chat");
   if (!view) return;
   var thread = document.getElementById("chatThread");
@@ -605,25 +606,44 @@
     var st = "";
     if (m.state === "sending") st = '<span class="chat__st" data-st="sending">⏳ بتبعت…</span>';
     else if (m.state === "failed") st = '<span class="chat__st chat__st--err" data-st="failed">⚠️ مبعتتش <button type="button" class="chat__retry" data-retry-id="' + esc(m.id) + '">إعادة إرسال</button></span>';
-    else if (mine) st = '<span class="chat__st" data-st="sent">✓</span>';
+    else if (mine) st = m.rd ? '<span class="chat__st chat__st--read" data-st="read">✓✓</span>'
+      : (m.dl ? '<span class="chat__st" data-st="delivered">✓✓</span>' : '<span class="chat__st" data-st="sent">✓</span>');
     var body = esc(m.x);
     var im = String(m.x || "").match(/^\[img\]\s*(\S+)/);
-    if (im) body = '<img class="chat__img" src="' + esc(im[1]) + '" alt="صورة" loading="lazy">';
+    if (im) {
+      var tok = im[1];
+      body = /^https?:/i.test(tok)
+        ? '<img class="chat__img" src="' + esc(tok) + '" alt="صورة" loading="lazy">'
+        : '<img class="chat__img" data-att="' + esc(tok) + '" alt="صورة" loading="lazy">';
+    }
     var del = (mine && m.row && m.state === "sent")
       ? '<button type="button" class="chat__del" data-del-row="' + esc(m.row) + '" aria-label="امسح الرسالة">×</button>' : "";
     return '<div class="chat__b ' + (mine ? "chat__b--me" : "chat__b--them") + '">' + body + del +
       '<span class="chat__b--time">' + esc(m.t) + '</span>' + st + '</div>';
   }
 
+  var imgCache = {};
+  function hydrateImages(box) {
+    Array.prototype.forEach.call(box.querySelectorAll("img[data-att]"), function (img) {
+      var id = img.getAttribute("data-att");
+      if (!id) return;
+      if (imgCache[id]) { img.src = imgCache[id]; return; }
+      api({ action: "img", id: id }).then(function (d) {
+        if (d && d.ok && d.uri) { imgCache[id] = d.uri; img.src = d.uri; }
+      }).catch(function () {});
+    });
+  }
+
   function render(serverList) {
     var all = [];
-    (serverList || []).forEach(function (m) { all.push({ id: "s" + (m.i || m.t + m.x), row: m.i, x: m.x, t: m.t, from: m.from, state: "sent" }); });
+    (serverList || []).forEach(function (m) { all.push({ id: "s" + (m.i || m.t + m.x), row: m.i, x: m.x, t: m.t, from: m.from, dl: m.dl, rd: m.rd, state: "sent" }); });
     local.forEach(function (m) { all.push(m); });
     if (!all.length) {
       thread.innerHTML = '<p class="chat__empty">ابعت أول رسالة وهنرد عليك في أقرب وقت.</p>';
       return;
     }
     thread.innerHTML = all.map(bubble).join("");
+    hydrateImages(thread);
     scrollEnd();
   }
 
@@ -636,6 +656,9 @@
     api({ action: "thread", phone: ph }).then(function (d) {
       lastServer = (d && d.ok && d.messages) ? d.messages : [];
       render(lastServer);
+      if (lastServer.some(function (m) { return m.from === "المحل" && !m.rd; })) {
+        api({ action: "cseen", phone: ph }).catch(function () {});
+      }
     }).catch(function () { render(lastServer); });
   }
 
@@ -699,11 +722,11 @@
     fr.onload = function () {
       var img = new Image();
       img.onload = function () {
-        var max = 1280, w = img.width, h = img.height;
+        var max = 900, w = img.width, h = img.height;
         if (w > max || h > max) { var r = Math.min(max / w, max / h); w = Math.round(w * r); h = Math.round(h * r); }
         var c = document.createElement("canvas"); c.width = w; c.height = h;
         c.getContext("2d").drawImage(img, 0, 0, w, h);
-        cb(c.toDataURL("image/jpeg", 0.75).split(",")[1]);
+        cb(c.toDataURL("image/jpeg", 0.6).split(",")[1]);
       };
       img.onerror = function () { cb(null); };
       img.src = fr.result;
@@ -724,9 +747,10 @@
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action: "imgup", phone: ph, name: get(KN), mime: "image/jpeg", data: b64 })
       }).then(function (r) { return r.text(); }).then(function (t) { return JSON.parse(t); }).then(function (d) {
-        if (!d || d.ok !== true || !d.url) throw new Error("bad");
+        if (!d || d.ok !== true || !d.id) throw new Error("bad");
         note.hidden = true; note.textContent = "";
-        var item = { id: "l" + Date.now() + Math.floor(Math.random() * 1000), x: "[img] " + d.url, t: nowTime(), from: "عميل", state: "sending" };
+        imgCache[d.id] = null;
+        var item = { id: "l" + Date.now() + Math.floor(Math.random() * 1000), x: "[img] " + d.id, t: nowTime(), from: "عميل", state: "sending" };
         local.push(item); render(lastServer); setJ(QK, local);
         sendItem(item, false).then(function (ok) {
           if (!ok) { note.hidden = false; note.textContent = "الصورة اترفعت بس الرسالة مبعتتش — دوس «إعادة إرسال»."; }
