@@ -28,7 +28,7 @@ self.addEventListener("install", function (event) {
     caches.open(CACHE).then(function (cache) {
       /* one missing file must not break the whole install */
       return Promise.all(SHELL.map(function (url) {
-        return cache.add(new Request(url, { cache: "reload" })).catch(function () {});
+        return cache.add(new Request(url, { cache: "no-cache" })).catch(function () {});
       }));
     }).then(function () { return self.skipWaiting(); })
   );
@@ -60,7 +60,7 @@ self.addEventListener("fetch", function (event) {
   /* pages: network first, cache as the offline fallback */
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(new Request(req.url, { cache: "reload", credentials: "same-origin" })).then(function (res) {
+      fetch(new Request(req.url, { cache: "no-cache", credentials: "same-origin" })).then(function (res) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put("index.html", copy); });
         return res;
@@ -78,7 +78,7 @@ self.addEventListener("fetch", function (event) {
                /\.html$/.test(url.pathname) || /\/app\.js$/.test(url.pathname);
   if (isCode) {
     event.respondWith(
-      fetch(new Request(req.url, { cache: "reload", credentials: "same-origin" })).then(function (res) {
+      fetch(new Request(req.url, { cache: "no-cache", credentials: "same-origin" })).then(function (res) {
         if (res && res.status === 200 && res.type === "basic") {
           var copy = res.clone();
           caches.open(CACHE).then(function (c) { c.put(req, copy); });
