@@ -1295,6 +1295,41 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '<div id="acctPushDiag" style="font-size:11px;color:#8d7c76;margin-top:10px;line-height:1.7">' + esc(diagLine()) + '</div>';
   }
 
+  var INSTALL_EP = "https://script.google.com/macros/s/AKfycbxBwZ3wNpcnGjCpMWvQaCx1TxC2MKagFr1zPRdlDEA0_k9rI_5z_IHwr1z3GigNGxm8/exec";
+  function deviceId() {
+    try {
+      var k = "oneway-device-v1";
+      var v = localStorage.getItem(k);
+      if (!v) {
+        v = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(k, v);
+      }
+      return v;
+    } catch (e) { return ""; }
+  }
+  function platformName() {
+    var ua = navigator.userAgent || "";
+    if (/Android/i.test(ua)) return "Android";
+    if (/iPhone|iPad|iPod/i.test(ua)) return "iPhone";
+    if (/Windows/i.test(ua)) return "Windows";
+    if (/Mac OS X|Macintosh/i.test(ua)) return "Mac";
+    if (/Linux/i.test(ua)) return "Linux";
+    return "أخرى";
+  }
+  /* one row per device: the flag stops a second send, the sheet stops a second row */
+  function recordInstall() {
+    var id = deviceId();
+    if (!id) return;
+    try { if (localStorage.getItem("oneway-installed-v1") === "1") return; } catch (e) {}
+    var url = INSTALL_EP + "?action=install&device=" + encodeURIComponent(id) + "&platform=" + encodeURIComponent(platformName());
+    fetch(url, { method: "GET", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+      try {
+        var d = JSON.parse(t);
+        if (d && d.ok) { try { localStorage.setItem("oneway-installed-v1", "1"); } catch (e) {} }
+      } catch (e) {}
+    }).catch(function () {});
+  }
+
   var installEvt = null;
   var justInstalled = false;
   window.addEventListener("beforeinstallprompt", function (e) {
@@ -1304,6 +1339,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   window.addEventListener("appinstalled", function () {
     installEvt = null;
     justInstalled = true;
+    recordInstall();
     if (page === "settings" || page === "profile") render();
   });
 
@@ -1313,6 +1349,8 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     } catch (e) { return false; }
   }
   function installSupported() { return ("onbeforeinstallprompt" in window); }
+
+  if (isStandalone()) recordInstall();
 
   function installRow() {
     if (isStandalone() || justInstalled) {
