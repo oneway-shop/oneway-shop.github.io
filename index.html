@@ -325,12 +325,12 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=58" defer></script>
+<script src="assets/js/app.js?v=59" defer></script>
 
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbwpvyx208L8YDtuJ8RPMvz1mhYzcB7rSabgOtIqS344ryor6Z0F5MUr73maFx2cO0KMuA/exec";
+  var EP = "https://script.google.com/macros/s/AKfycby9aCOfmmBmqaGC1FaqisPcqagukU8kiVID5a7HPegWqh8_b72VUnqqR2QKAR8XU8KMDQ/exec";
   var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
   var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
@@ -433,7 +433,7 @@
 <script>
 /* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbwpvyx208L8YDtuJ8RPMvz1mhYzcB7rSabgOtIqS344ryor6Z0F5MUr73maFx2cO0KMuA/exec";
+  var EP = "https://script.google.com/macros/s/AKfycby9aCOfmmBmqaGC1FaqisPcqagukU8kiVID5a7HPegWqh8_b72VUnqqR2QKAR8XU8KMDQ/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
   var savedOut = document.getElementById("trackSavedOut");
@@ -552,7 +552,7 @@
 <script>
 /* Oneway: دردشة — إرسال فوري زي واتساب: الرسالة تظهر على طول، حالة صغيرة، منع التكرار، وطابور أوفلاين */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbwpvyx208L8YDtuJ8RPMvz1mhYzcB7rSabgOtIqS344ryor6Z0F5MUr73maFx2cO0KMuA/exec";
+  var EP = "https://script.google.com/macros/s/AKfycby9aCOfmmBmqaGC1FaqisPcqagukU8kiVID5a7HPegWqh8_b72VUnqqR2QKAR8XU8KMDQ/exec";
   var view = document.getElementById("view-chat");
   if (!view) return;
   var thread = document.getElementById("chatThread");
