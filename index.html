@@ -89,6 +89,37 @@
 .chat__photo { flex:0 0 auto; border:1px solid var(--hairline); background:#fff; border-radius:999px; width:44px; height:44px; font-size:18px; line-height:1; cursor:pointer; }
 .chat__img { display:block; max-width:100%; border-radius:12px; margin-bottom:4px; }
 .chat__del { float:left; border:0; background:transparent; color:inherit; opacity:.6; font-size:15px; line-height:1; padding:0 2px; cursor:pointer; }
+/* ===== تاب «حسابك» (جديد) ===== */
+.acct { padding: 14px 14px 26px; }
+.acct__head { display:flex; align-items:center; gap:10px; margin:2px 2px 14px; }
+.acct__title { font-size:20px; font-weight:800; color:var(--ink,#2a1b1e); }
+.acct__back { border:0; background:transparent; color:var(--burgundy); font-family:inherit; font-size:13px; font-weight:700; padding:6px 2px; }
+.acct__intro { background:var(--card); border-radius:20px; padding:14px 16px; margin-bottom:14px; }
+.acct__intro p { font-size:13.5px; line-height:1.7; color:var(--muted); margin:0; }
+.acct__form { display:grid; gap:12px; }
+.acct__row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.acct__btn { width:100%; margin-top:4px; }
+.acct__note { font-size:11.5px; color:var(--muted-soft); text-align:center; line-height:1.7; margin:10px 0 0; }
+.acct__card { background:var(--card); border-radius:22px; padding:18px 16px; }
+.acct__who { display:flex; align-items:center; gap:12px; }
+.acct__ava { width:48px; height:48px; border-radius:50%; background:var(--blush); color:var(--burgundy); display:grid; place-items:center; font-size:20px; font-weight:800; flex:0 0 auto; }
+.acct__name { font-size:16.5px; font-weight:800; color:var(--ink); }
+.acct__sub { font-size:12.5px; color:var(--muted); margin-top:3px; }
+.acct__sec { font-size:12px; font-weight:800; color:var(--muted); margin:18px 6px 8px; }
+.acct__list { background:var(--card); border-radius:20px; overflow:hidden; }
+.acct__item { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; border:0; background:transparent; font-family:inherit; font-size:14.5px; font-weight:700; color:var(--ink); padding:15px 16px; border-bottom:1px solid var(--hairline); text-align:right; }
+.acct__item:last-child { border-bottom:0; }
+.acct__item:active { background:rgba(91,18,32,.04); }
+.acct__item small { font-weight:400; color:var(--muted); font-size:12px; }
+.acct__chev { color:var(--muted-soft); font-size:16px; line-height:1; }
+.acct__out { display:block; width:100%; margin-top:16px; border:0; background:transparent; color:var(--muted); font-family:inherit; font-size:13px; font-weight:700; padding:12px; }
+.acct__stars { display:flex; gap:8px; justify-content:center; direction:ltr; margin:6px 0 2px; }
+.acct__star { border:0; background:transparent; font-size:30px; line-height:1; color:#d9cdc7; padding:2px; }
+.acct__star.is-on { color:var(--burgundy); }
+.acct__pill { display:inline-block; font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px; background:var(--blush); color:var(--burgundy); }
+.acct__terms { font-size:13px; line-height:1.9; color:var(--ink); }
+.acct__terms p { margin:0 0 10px; }
+.acct__link { border:0; background:transparent; color:var(--burgundy); font-family:inherit; font-size:12px; font-weight:800; text-decoration:underline; padding:0 2px; }
 </style>
 </head>
 <body>
@@ -296,6 +327,17 @@
       
     </footer>
 
+  <!-- ============ حسابك ============ -->
+  <div class="view" id="view-account" hidden style="position:fixed;left:0;right:0;top:calc(var(--topbar-h) + env(safe-area-inset-top));bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));z-index:55;overflow:auto;background:var(--cream)">
+    <section class="acct">
+      <div class="acct__head">
+        <button class="acct__back" id="acctBack" type="button" hidden>→ رجوع</button>
+        <h2 class="acct__title" id="acctTitle">حسابك</h2>
+      </div>
+      <div id="acctBody"></div>
+    </section>
+  </div>
+
   </main>
 
 <div class="install" id="installBar" hidden>
@@ -339,9 +381,13 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 7.9 12 3.6l8.1 4.3v8.2L12 20.4l-8.1-4.3z"/><path d="M3.9 7.9 12 12.2l8.1-4.3"/><path d="M12 12.2v8.2"/></svg>
     <span>حالة الطلب</span>
   </a>
+  <a class="tab" href="#/account" data-tab="account">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.6"/><path d="M5.4 19.6c.6-3.4 3.2-5.4 6.6-5.4s6 2 6.6 5.4"/></svg>
+    <span>حسابك</span>
+  </a>
 </nav>
 
-<script src="assets/js/app.js?v=82" defer></script>
+<script src="assets/js/app.js?v=83" defer></script>
 
 
 
@@ -1018,6 +1064,381 @@
   setTimeout(arm, 0);
   document.addEventListener("pageshow", function () { arm(); });
   window.addEventListener("hashchange", function () { arm(); });
+})();
+</script>
+
+<script>
+/* Oneway: تاب «حسابك» — تسجيل العميل، صفحة الحساب، التعديل، الآراء، والمساعدة */
+(function () {
+  var KEY = "oneway-account-v1";
+  var EP = "https://script.google.com/macros/s/AKfycbwdsx28i6uiBV5-Tp1PEek9VHl5kiqJTNH2u7IM8Ww4miuWUjI4onbWetMtV9adbmO/exec";
+  var HELP_WA = "201145241274";
+  var body = document.getElementById("acctBody");
+  var titleEl = document.getElementById("acctTitle");
+  var backEl = document.getElementById("acctBack");
+  if (!body) return;
+
+  var page = "";
+  var stars = 0;
+  var busy = false;
+
+  function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+  function get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+  function put(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
+  function clear() { try { localStorage.removeItem(KEY); } catch (e) {} }
+  function phoneOk(v) { return /^01[0-9]{9}$/.test(String(v || "").replace(/[^0-9]/g, "")); }
+  function emailOk(v) { return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(String(v || "").trim()); }
+  function govs() { return (window.OW_GOVS && window.OW_GOVS.length) ? window.OW_GOVS : ["القاهرة", "الجيزة", "الإسكندرية"]; }
+
+  function govSelect(sel) {
+    return '<select class="field__input field__select" data-a="gov">' +
+      '<option value=""' + (sel ? "" : " selected") + '>اختار المحافظة</option>' +
+      govs().map(function (g) { return '<option value="' + esc(g) + '"' + (sel === g ? " selected" : "") + '>' + esc(g) + '</option>'; }).join("") +
+      '</select>';
+  }
+
+  function tplSignup(a) {
+    a = a || {};
+    return '<div class="acct__intro"><p>سجّل بياناتك مرة واحدة، وكل طلب بعد كده بيتكتب لوحده في صفحة الطلب.</p></div>' +
+      '<div class="acct__form">' +
+        '<div class="acct__row2">' +
+          '<label class="field"><span class="field__label">الاسم الأول</span>' +
+            '<input class="field__input" type="text" data-a="first" value="' + esc(a.first) + '" autocomplete="given-name">' +
+            '<span class="field__err" id="err-first" hidden></span></label>' +
+          '<label class="field"><span class="field__label">اسم العيلة</span>' +
+            '<input class="field__input" type="text" data-a="last" value="' + esc(a.last) + '" autocomplete="family-name"></label>' +
+        '</div>' +
+        '<label class="field"><span class="field__label">رقم التلفون</span>' +
+          '<input class="field__input" type="tel" inputmode="tel" data-a="phone" value="' + esc(a.phone) + '" placeholder="01xxxxxxxxx" autocomplete="tel" dir="ltr">' +
+          '<span class="field__err" id="err-phone" hidden></span></label>' +
+        '<label class="field"><span class="field__label">المحافظة</span>' + govSelect(a.gov) +
+          '<span class="field__err" id="err-gov" hidden></span></label>' +
+        '<label class="field"><span class="field__label">العنوان</span>' +
+          '<textarea class="field__input" rows="2" data-a="addr" placeholder="المدينة أو الحي، الشارع، رقم العمارة">' + esc(a.addr) + '</textarea>' +
+          '<span class="field__err" id="err-addr" hidden></span></label>' +
+        '<label class="field"><span class="field__label">الإيميل</span>' +
+          '<input class="field__input" type="email" inputmode="email" data-a="email" value="' + esc(a.email) + '" placeholder="name@mail.com" autocomplete="email" dir="ltr">' +
+          '<span class="field__err" id="err-email" hidden></span></label>' +
+        '<label class="field"><span class="field__label">كلمة السر</span>' +
+          '<input class="field__input" type="password" data-a="pass" value="" placeholder="٦ حروف أو أكتر" autocomplete="new-password" dir="ltr">' +
+          '<span class="field__err" id="err-pass" hidden></span></label>' +
+        '<button class="btn btn--solid acct__btn" type="button" id="acctSave">سجّل</button>' +
+        '<p class="acct__note">من غير باسورد. بياناتك بتتحفظ على الجهاز ده وبتتبعت مع طلبك.</p>' +
+        '<p class="acct__note">عندك حساب قبل كده؟ <button class="acct__link" type="button" id="acctToLogin">سجّل الدخول</button></p>' +
+      '</div>';
+  }
+
+  function tplLogin(a) {
+    a = a || {};
+    return '<div class="acct__intro"><p>سجّل الدخول برقم التلفون وكلمة السر بتوعك.</p></div>' +
+      '<div class="acct__form">' +
+        '<label class="field"><span class="field__label">رقم التلفون</span>' +
+          '<input class="field__input" type="tel" inputmode="tel" data-a="lphone" value="' + esc(a.phone) + '" placeholder="01xxxxxxxxx" dir="ltr">' +
+          '<span class="field__err" id="err-lphone" hidden></span></label>' +
+        '<label class="field"><span class="field__label">كلمة السر</span>' +
+          '<input class="field__input" type="password" data-a="lpass" value="" autocomplete="current-password" dir="ltr">' +
+          '<span class="field__err" id="err-lemail" hidden></span></label>' +
+        '<button class="btn btn--solid acct__btn" type="button" id="acctLogin">دخول</button>' +
+        '<p class="acct__note">لو أول مرة ليك، اقفل الصفحة دي وسجّل من الأول.</p>' +
+      '</div>';
+  }
+
+  function tplProfile(a) {
+    var nm = ((a.first || "") + " " + (a.last || "")).trim();
+    function item(label, pageName, extra) {
+      return '<button class="acct__item" type="button" data-go="' + pageName + '"><span>' + label + (extra ? ' <small>' + extra + '</small>' : '') + '</span><span class="acct__chev">‹</span></button>';
+    }
+    return '<div class="acct__card"><div class="acct__who">' +
+        '<div class="acct__ava">' + esc((nm || "؟").charAt(0)) + '</div>' +
+        '<div><div class="acct__name">' + esc(nm) + '</div>' +
+        '<div class="acct__sub" dir="ltr">' + esc(a.phone) + '</div></div></div></div>' +
+      '<div class="acct__sec">الحساب</div>' +
+      '<div class="acct__list">' +
+        item("البيانات الشخصية", "personal") +
+        item("العناوين", "address", a.gov ? a.gov : "") +
+        item("الإشعارات", "notifications") +
+        item("الإعدادات", "settings") +
+      '</div>' +
+      '<div class="acct__sec">المزيد</div>' +
+      '<div class="acct__list">' +
+        item("شاركنا رأيك", "feedback") +
+        '<button class="acct__item" type="button" id="acctHelp"><span>طلب المساعدة</span><span class="acct__chev">‹</span></button>' +
+        item("الشروط والأحكام", "terms") +
+      '</div>' +
+      '<button class="acct__out" type="button" id="acctOut">تسجيل الخروج</button>';
+  }
+
+  function tplEdit(a, which) {
+    if (which === "address") {
+      return '<div class="acct__form">' +
+        '<label class="field"><span class="field__label">المحافظة</span>' + govSelect(a.gov) +
+          '<span class="field__err" id="err-gov" hidden></span></label>' +
+        '<label class="field"><span class="field__label">العنوان</span>' +
+          '<textarea class="field__input" rows="3" data-a="addr" placeholder="المدينة أو الحي، الشارع، رقم العمارة">' + esc(a.addr) + '</textarea>' +
+          '<span class="field__err" id="err-addr" hidden></span></label>' +
+        '<label class="field"><span class="field__label">كلمة السر</span>' +
+          '<input class="field__input" type="password" data-a="pass" value="" autocomplete="current-password" dir="ltr">' +
+          '<span class="field__err" id="err-pass" hidden></span></label>' +
+        '<button class="btn btn--solid acct__btn" type="button" id="acctSave">حفظ العنوان</button>' +
+        '<p class="acct__note">العنوان ده هو اللي بيتكتب لوحده في صفحة الطلب.</p>' +
+      '</div>';
+    }
+    return '<div class="acct__form">' +
+      '<div class="acct__row2">' +
+        '<label class="field"><span class="field__label">الاسم الأول</span>' +
+          '<input class="field__input" type="text" data-a="first" value="' + esc(a.first) + '">' +
+          '<span class="field__err" id="err-first" hidden></span></label>' +
+        '<label class="field"><span class="field__label">اسم العيلة</span>' +
+          '<input class="field__input" type="text" data-a="last" value="' + esc(a.last) + '"></label>' +
+      '</div>' +
+      '<label class="field"><span class="field__label">رقم التلفون</span>' +
+        '<input class="field__input" type="tel" inputmode="tel" data-a="phone" value="' + esc(a.phone) + '" dir="ltr">' +
+        '<span class="field__err" id="err-phone" hidden></span></label>' +
+      '<label class="field"><span class="field__label">الإيميل</span>' +
+        '<input class="field__input" type="email" inputmode="email" data-a="email" value="' + esc(a.email) + '" dir="ltr">' +
+        '<span class="field__err" id="err-email" hidden></span></label>' +
+      '<label class="field"><span class="field__label">كلمة السر الحالية</span>' +
+        '<input class="field__input" type="password" data-a="pass" value="" autocomplete="current-password" dir="ltr">' +
+        '<span class="field__err" id="err-pass" hidden></span></label>' +
+      '<label class="field"><span class="field__label">كلمة سر جديدة <em>(اختياري)</em></span>' +
+        '<input class="field__input" type="password" data-a="newpass" value="" autocomplete="new-password" dir="ltr"></label>' +
+      '<button class="btn btn--solid acct__btn" type="button" id="acctSave">حفظ التعديل</button>' +
+      '<p class="acct__note">لو غيّرت رقمك، الطلبات القديمة تفضل على الرقم القديم.</p>' +
+    '</div>';
+  }
+
+  function tplNotifications() {
+    var st = "unknown";
+    try { st = (window.Notification && Notification.permission) || "unknown"; } catch (e) { st = "unknown"; }
+    var label = st === "granted" ? "الإشعارات مفعّلة على الجهاز ده" : (st === "denied" ? "الإشعارات متقفلة من إعدادات المتصفح" : "الإشعارات مش مفعّلة لسه");
+    var btn = st === "granted" ? "" :
+      '<button class="btn btn--solid acct__btn" type="button" id="acctAskPush">' + (st === "denied" ? "جرّب تسمح تاني" : "اسمح بالإشعارات") + '</button>';
+    var hint = st === "denied" ? '<p class="acct__note">لو مش ظاهر سؤال، افتح إعدادات المتصفح لل site ده واسمح بالإشعارات.</p>' : '';
+    return '<div class="acct__card"><div class="acct__who"><div><div class="acct__name">الإشعارات</div>' +
+      '<div class="acct__sub">' + esc(label) + '</div></div></div></div>' +
+      btn + hint +
+      '<p class="acct__note">بنبعتلك إشعار لما حالة طلبك تتغير، ولما نوصل بالطلب.</p>';
+  }
+
+  function tplSettings(a) {
+    return '<div class="acct__list">' +
+      '<button class="acct__item" type="button" id="acctClear"><span>امسح بياناتي من الجهاز ده</span><span class="acct__chev">‹</span></button>' +
+      '<button class="acct__item" type="button" id="acctOut2"><span>تسجيل الخروج</span><span class="acct__chev">‹</span></button>' +
+      '</div>' +
+      '<p class="acct__note">المسح بيشيل اسمك وتليفونك وعنوانك من المتصفح ده بس. بيانات طلباتك عندنا زي ما هي.</p>';
+  }
+
+  function tplFeedback(a) {
+    return '<div class="acct__intro"><p>قيّم تجربتك مع Oneway. رأيك بيوصلنا على طول.</p></div>' +
+      '<div class="acct__form">' +
+        '<div class="acct__stars" id="acctStars">' +
+          [1, 2, 3, 4, 5].map(function (n) { return '<button class="acct__star' + (n <= stars ? " is-on" : "") + '" type="button" data-star="' + n + '" aria-label="' + n + ' نجوم">★</button>'; }).join("") +
+        '</div>' +
+        '<span class="field__err" id="err-stars" hidden></span>' +
+        '<label class="field"><span class="field__label">رأيك</span>' +
+          '<textarea class="field__input" rows="4" data-a="fbtext" placeholder="اكتب رأيك في القطعة أو الخدمة"></textarea>' +
+          '<span class="field__err" id="err-fbtext" hidden></span></label>' +
+        '<label class="field"><span class="field__label">تلفونك <em>(اختياري)</em></span>' +
+          '<input class="field__input" type="tel" inputmode="tel" data-a="fbphone" value="' + esc(a && a.phone) + '" dir="ltr"></label>' +
+        '<button class="btn btn--solid acct__btn" type="button" id="acctFb">ابعت رأيك</button>' +
+      '</div>';
+  }
+
+  function tplTerms() {
+    return '<div class="acct__card acct__terms">' +
+      '<p><b>الطلب والتوصيل:</b> بنأكد الطلب على التلفون قبل الشحن، والتوصيل لكل محافظات مصر.</p>' +
+      '<p><b>الاستبدال:</b> لو المقاس مش مظبوط، كلمنا خلال ٣ أيام من الاستلام والقطعة ما اتلبستش.</p>' +
+      '<p><b>الطباعة:</b> القطع المطبوعة بالاسم أو اللوجو مش بترجع إلا لو فيها عيب صناعة.</p>' +
+      '<p><b>بياناتك:</b> بنستخدم اسمك وتليفونك وعنوانك عشان نوصل الطلب ونكلمك عليه، ومش بنبعتهم لحد تاني.</p>' +
+      '<p><b>الدفع:</b> كاش عند الاستلام أو مقدم، والتفاصيل بتظهر في صفحة الطلب.</p>' +
+      '</div>';
+  }
+
+  function tplThanks() {
+    return '<div class="acct__card" style="text-align:center"><div class="acct__name">شكراً على رأيك</div>' +
+      '<div class="acct__sub" style="margin-top:8px">وصلنا ورأيك بيفرق معانا.</div></div>' +
+      '<button class="btn btn--ghost acct__btn" type="button" data-go="profile" style="margin-top:14px">رجوع لحسابك</button>';
+  }
+
+  var TITLES = { signup: "حسابك", login: "تسجيل الدخول", profile: "حسابك", personal: "البيانات الشخصية", address: "العناوين", notifications: "الإشعارات", settings: "الإعدادات", feedback: "شاركنا رأيك", terms: "الشروط والأحكام", thanks: "شكراً" };
+
+  function render() {
+    var a = get();
+    var p = page;
+    if (!a && p !== "terms" && p !== "login") p = "signup";
+    if (a && (p === "" || p === "signup")) p = "profile";
+    if (titleEl) titleEl.textContent = TITLES[p] || "حسابك";
+    if (backEl) backEl.hidden = (p === "signup" || p === "profile" || p === "login");
+
+    if (p === "signup") body.innerHTML = tplSignup(a || {});
+    else if (p === "login") body.innerHTML = tplLogin(a || {});
+    else if (p === "profile") body.innerHTML = tplProfile(a);
+    else if (p === "personal") body.innerHTML = tplEdit(a, "personal");
+    else if (p === "address") body.innerHTML = tplEdit(a, "address");
+    else if (p === "notifications") body.innerHTML = tplNotifications();
+    else if (p === "settings") body.innerHTML = tplSettings(a);
+    else if (p === "feedback") body.innerHTML = tplFeedback(a);
+    else if (p === "terms") body.innerHTML = tplTerms();
+    else if (p === "thanks") body.innerHTML = tplThanks();
+    window.scrollTo(0, 0);
+  }
+
+  function go(p) { page = p; render(); }
+
+  function readForm() {
+    var o = {};
+    Array.prototype.forEach.call(body.querySelectorAll("[data-a]"), function (i) { o[i.getAttribute("data-a")] = i.value.trim(); });
+    return o;
+  }
+  function err(id, msg) { var el = document.getElementById(id); if (el) { el.hidden = false; el.textContent = msg; } }
+  function clearErrs() {
+    Array.prototype.forEach.call(body.querySelectorAll(".field__err"), function (el) { el.hidden = true; el.textContent = ""; });
+  }
+
+  function api(qs) {
+    return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow" })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { return JSON.parse(t); });
+  }
+
+  function saveAccount(v, mode) {
+    var prev = get() || {};
+    clearErrs();
+    var bad = false;
+    var first = (v.first != null ? v.first : prev.first) || "";
+    var last = (v.last != null ? v.last : prev.last) || "";
+    var phone = (v.phone != null ? v.phone : prev.phone) || "";
+    var gov = (v.gov != null ? v.gov : prev.gov) || "";
+    var addr = (v.addr != null ? v.addr : prev.addr) || "";
+    var email = (v.email != null ? v.email : prev.email) || "";
+    var pass = v.pass || "";
+    var newpass = v.newpass || "";
+
+    if (first.length < 2) { err("err-first", "اكتب اسمك الأول"); bad = true; }
+    if (!phoneOk(phone)) { err("err-phone", "اكتب رقم تلفون مصري صحيح، مثال 01012345678"); bad = true; }
+    if (gov.length < 2) { err("err-gov", "اختار المحافظة"); bad = true; }
+    if (addr.length < 5) { err("err-addr", "اكتب الشارع ورقم العمارة"); bad = true; }
+    if (!emailOk(email)) { err("err-email", "اكتب إيميل صح"); bad = true; }
+    if (pass.length < 6) { err("err-pass", "اكتب كلمة السر (٦ حروف أو أكتر)"); bad = true; }
+    if (newpass && newpass.length < 6) { err("err-pass", "كلمة السر الجديدة ٦ حروف أو أكتر"); bad = true; }
+    if (bad) return;
+
+    var btn = document.getElementById("acctSave");
+    if (btn) { btn.disabled = true; btn.textContent = "بنحفظ…"; }
+    busy = true;
+
+    var qs = "action=signup&first=" + encodeURIComponent(first) + "&last=" + encodeURIComponent(last) +
+             "&phone=" + encodeURIComponent(phone) + "&gov=" + encodeURIComponent(gov) +
+             "&addr=" + encodeURIComponent(addr) + "&email=" + encodeURIComponent(email) +
+             "&pass=" + encodeURIComponent(pass);
+    if (newpass) qs += "&newpass=" + encodeURIComponent(newpass);
+
+    api(qs).then(function (d) {
+      busy = false;
+      if (d && d.ok === true) {
+        put({ first: d.first || first, last: d.last || last, phone: d.phone || phone, gov: d.gov || gov, addr: d.addr || addr, email: d.email || email });
+        page = (mode === "signup") ? "profile" : page;
+        render();
+        return;
+      }
+      if (btn) { btn.disabled = false; btn.textContent = (mode === "signup") ? "سجّل" : (page === "address" ? "حفظ العنوان" : "حفظ التعديل"); }
+      if (d && d.err === "taken") {
+        err("err-email", "الرقم ده مسجل قبل كده بإيميل تاني. لو الرقم بتاعك، سجّل بالإيميل اللي استخدمته قبل كده.");
+        return;
+      }
+      err("err-first", "مقدرناش نحفظ بياناتك — اتأكد من النت وجرب تاني.");
+    }).catch(function () {
+      busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = (mode === "signup") ? "سجّل" : "حفظ"; }
+      err("err-first", "مقدرناش نحفظ بياناتك — اتأكد من النت وجرب تاني.");
+    });
+  }
+
+  body.addEventListener("click", function (e) {
+    var t = e.target;
+    var goBtn = t.closest("[data-go]");
+    if (goBtn) { go(goBtn.getAttribute("data-go")); return; }
+
+    if (t.closest("#acctToLogin")) { go("login"); return; }
+    if (t.closest("#acctLogin")) {
+      clearErrs();
+      var lp = body.querySelector('[data-a="lphone"]');
+      var le = body.querySelector('[data-a="lpass"]');
+      var pv = lp ? lp.value.trim() : "";
+      var ev = le ? le.value : "";
+      var lb = t.closest("#acctLogin");
+      if (!phoneOk(pv) || ev.length < 6) { err("err-lphone", "اكتب رقم التلفون وكلمة السر"); return; }
+      lb.disabled = true; lb.textContent = "بندخل…";
+      api("action=login&phone=" + encodeURIComponent(pv) + "&pass=" + encodeURIComponent(ev))
+        .then(function (d) {
+          if (d && d.ok === true) {
+            put({ first: d.first || "", last: d.last || "", phone: d.phone || pv, gov: d.gov || "", addr: d.addr || "", email: d.email || "" });
+            page = "profile"; render(); return;
+          }
+          lb.disabled = false; lb.textContent = "دخول";
+          err("err-lphone", "البيانات مش مطابقة. اتأكد من الرقم وكلمة السر وجرب تاني.");
+        })
+        .catch(function () { lb.disabled = false; lb.textContent = "دخول"; err("err-lphone", "مقدرناش ندخلك — اتأكد من النت وجرب تاني."); });
+      return;
+    }
+    if (t.closest("#acctOut") || t.closest("#acctOut2")) { clear(); page = "signup"; render(); return; }
+    if (t.closest("#acctClear")) { clear(); page = "signup"; render(); return; }
+    if (t.closest("#acctHelp")) {
+      var msg = "مرحبًا، محتاج مساعدة في طلب";
+      window.open("https://wa.me/" + HELP_WA + "?text=" + encodeURIComponent(msg), "_blank");
+      return;
+    }
+    if (t.closest("#acctAskPush")) {
+      try {
+        if (window.OneSignalDeferred) window.OneSignalDeferred.push(function (OS) { OS.Notifications.requestPermission(); });
+        else if (window.Notification && Notification.requestPermission) Notification.requestPermission().then(function () { render(); });
+      } catch (eP) {}
+      setTimeout(render, 1200);
+      return;
+    }
+    var star = t.closest("[data-star]");
+    if (star) { stars = Number(star.getAttribute("data-star")); render(); return; }
+
+    if (t.closest("#acctFb")) {
+      clearErrs();
+      var txt = body.querySelector('[data-a="fbtext"]');
+      var ph = body.querySelector('[data-a="fbphone"]');
+      var text = txt ? txt.value.trim() : "";
+      if (!stars) { err("err-stars", "اختار من نجمة لخمس نجوم"); return; }
+      if (text.length < 2) { err("err-fbtext", "اكتب رأيك في سطر"); return; }
+      var b = t.closest("#acctFb");
+      b.disabled = true; b.textContent = "بنبعت…";
+      var a = get() || {};
+      api("action=feedback&stars=" + stars + "&text=" + encodeURIComponent(text) +
+          "&name=" + encodeURIComponent(((a.first || "") + " " + (a.last || "")).trim()) +
+          "&phone=" + encodeURIComponent(ph ? ph.value.trim() : ""))
+        .then(function (d) {
+          if (d && d.ok === true) { stars = 0; go("thanks"); return; }
+          b.disabled = false; b.textContent = "ابعت رأيك";
+          err("err-fbtext", "مقدرناش نبعت رأيك — جرب تاني.");
+        })
+        .catch(function () { b.disabled = false; b.textContent = "ابعت رأيك"; err("err-fbtext", "مقدرناش نبعت رأيك — جرب تاني."); });
+      return;
+    }
+
+    var save = t.closest("#acctSave");
+    if (save) {
+      var v = readForm();
+      var mode = (!get() || page === "signup") ? "signup" : "edit";
+      saveAccount(v, mode);
+      return;
+    }
+  });
+
+  if (backEl) backEl.addEventListener("click", function () { go("profile"); });
+
+  window.OW_account = {
+    render: function () { render(); },
+    get: get,
+    page: function (p) { go(p); }
+  };
+  render();
+  window.addEventListener("hashchange", function () { if ((location.hash || "") === "#/account") render(); });
 })();
 </script>
 
