@@ -37,7 +37,7 @@
 <meta name="application-name" content="ONEWAY">
 <link rel="icon" href="assets/img/icon-192.png?v=52" sizes="192x192" type="image/png">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/css/style.css?v=54">
+<link rel="stylesheet" href="assets/css/style.css?v=55">
 
 <script type="application/ld+json">
 {
@@ -59,7 +59,9 @@
 <body>
 
 <header class="topbar">
-  <a class="monogram" href="#/" aria-label="Oneway — الرئيسية">O</a>
+  <a class="monogram" href="#/track" aria-label="تابع طلبك">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 7.9 12 3.6l8.1 4.3v8.2L12 20.4l-8.1-4.3z"/><path d="M3.9 7.9 12 12.2l8.1-4.3"/><path d="M12 12.2v8.2"/></svg>
+  </a>
 
   <a class="brand" href="#/">
     <span class="brand__word">ONEWAY</span>
@@ -176,6 +178,23 @@
 
   <!-- ============ cart ============ -->
   <div class="view" id="view-cart" hidden></div>
+
+  <!-- ============ تابع طلبك ============ -->
+  <div class="view" id="view-track" hidden>
+    <section class="cats track">
+      <div class="cats__head">
+        <a class="back" href="#/">→ الرئيسية</a>
+        <h2 class="cats__title">تابع طلبك</h2>
+      </div>
+      <div class="track__card">
+        <p class="track__note">اكتب رقم الطلب (زي <span dir="ltr">OW-1005</span>) أو رقم الموبايل اللي طلبت بيه، وهتشوف حالة طلبك.</p>
+        <input class="track__input" id="trackQ" type="text" autocomplete="off" placeholder="رقم الطلب أو رقم الموبايل" aria-label="رقم الطلب أو رقم الموبايل">
+        <button class="btn btn--solid track__btn" id="trackGo" type="button">اتأكد من حالة الطلب</button>
+        <p class="track__msg" id="trackMsg" hidden></p>
+        <div class="track__out" id="trackOut"></div>
+      </div>
+    </section>
+  </div>
 
 
   <!-- footer on every page -->
@@ -345,6 +364,102 @@
       bar('تم استلام طلبك ✓ — رقم الطلب <b dir="ltr">' + last.no + '</b><br><span style="opacity:.75;font-size:13px">هنكلمك على ' + (last.phone || "رقمك") + ' لتأكيد التوصيل</span>');
     }
   }
+})();
+</script>
+
+<script>
+/* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
+(function () {
+  var EP = "https://script.google.com/macros/s/AKfycbyeB8suxVi2D5rLiGr3IWInsoXjoMIsXcbSDNnAD0FvWWJRTWeQEGk1UOEZWbdBXnGBbg/exec";
+  var view = document.getElementById("view-track");
+  if (!view) return;
+  var qEl = document.getElementById("trackQ");
+  var goEl = document.getElementById("trackGo");
+  var msgEl = document.getElementById("trackMsg");
+  var outEl = document.getElementById("trackOut");
+  var cbN = 0;
+  var STEPS = ["اتسجل", "بيتجهز", "اتشحن", "اتسلم"];
+
+  function jsonp(params) {
+    return new Promise(function (res, rej) {
+      var name = "owtr" + (++cbN) + "_" + Date.now();
+      var s = document.createElement("script");
+      var t = setTimeout(function () { clean(); rej(new Error("timeout")); }, 15000);
+      function clean() { clearTimeout(t); try { delete window[name]; } catch (e) { window[name] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+      window[name] = function (d) { clean(); res(d); };
+      s.onerror = function () { clean(); rej(new Error("net")); };
+      var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+      s.src = EP + "?" + qs + "&callback=" + name;
+      document.body.appendChild(s);
+    });
+  }
+
+  function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+
+  function stepsHtml(st) {
+    if (st === "اتلغى") return '<div class="tord__steps"><div class="tord__step is-off"><span></span>الطلب اتلغى</div></div>';
+    var idx = STEPS.indexOf(st);
+    if (idx < 0) idx = 0;
+    return '<div class="tord__steps">' + STEPS.map(function (s, i) {
+      return '<div class="tord__step' + (i <= idx ? " is-on" : "") + '"><span></span>' + s + '</div>';
+    }).join("") + "</div>";
+  }
+
+  function render(orders) {
+    if (!orders.length) {
+      msgEl.hidden = false;
+      msgEl.textContent = "مفيش طلب بالرقم ده. اتأكد من رقم الطلب أو الموبايل اللي طلبت بيه.";
+      outEl.innerHTML = "";
+      return;
+    }
+    msgEl.hidden = true;
+    outEl.innerHTML = orders.map(function (o) {
+      var items = (o.items || []).map(function (i) { return esc(i.n) + " × " + i.q; }).join(" ، ");
+      return '<div class="tord">' +
+        '<div class="tord__top"><div><div class="tord__no" dir="ltr">' + esc(o.no) + '</div>' +
+        '<div class="tord__date">' + esc(o.t) + '</div></div>' +
+        '<span class="tord__st" data-st="' + esc(o.st) + '">' + esc(o.st) + '</span></div>' +
+        stepsHtml(o.st) +
+        (items ? '<div class="tord__items">' + items + '</div>' : "") +
+        '<div class="tord__total">الإجمالي: ' + esc(o.total) + ' ج.م</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function search() {
+    var q = (qEl.value || "").trim();
+    if (!q) { msgEl.hidden = false; msgEl.textContent = "اكتب رقم الطلب أو رقم الموبايل الأول."; return; }
+    goEl.disabled = true;
+    msgEl.hidden = false;
+    msgEl.textContent = "بندوّر على طلبك…";
+    outEl.innerHTML = "";
+    jsonp({ action: "track", q: q }).then(function (d) {
+      goEl.disabled = false;
+      if (!d || d.ok !== true) throw new Error("bad");
+      render(d.orders || []);
+    }).catch(function () {
+      goEl.disabled = false;
+      msgEl.hidden = false;
+      msgEl.textContent = "مقدرناش نوصل للسيرفر. اتأكد من النت وجرب تاني.";
+    });
+  }
+
+  function sync() {
+    var on = (location.hash || "") === "#/track";
+    if (on) {
+      Array.prototype.forEach.call(document.querySelectorAll(".view"), function (v) { v.hidden = v.id !== "view-track"; });
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) { t.classList.remove("is-active"); });
+      window.scrollTo(0, 0);
+    } else {
+      view.hidden = true;
+    }
+  }
+
+  goEl.addEventListener("click", search);
+  qEl.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); search(); } });
+  window.addEventListener("hashchange", function () { setTimeout(sync, 0); });
+  window.addEventListener("pageshow", function () { setTimeout(sync, 0); });
+  setTimeout(sync, 0);
 })();
 </script>
 </body>
