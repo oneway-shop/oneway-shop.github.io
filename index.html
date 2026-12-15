@@ -1070,8 +1070,9 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   function askOnce() {
     var OS = window.OW_PUSH;
     var p = perm();
-    if (asked()) { if (p === "granted") identify(); return; }
-    if (p !== "default") { markAsked(); return; }
+    /* only a decided permission may stop a later ask: a stale "asked" flag must never hide the prompt */
+    if (p === "granted") { identify(); return; }
+    if (p === "denied") { markAsked(); return; }
     if (!OS || !OS.Notifications) return;
     var pr;
     try { pr = OS.Notifications.requestPermission(); } catch (e) { return; }
@@ -1085,7 +1086,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 
   /* the first tap, scroll or key press of the visit is the gesture that asks */
   function arm() {
-    if (asked()) return;
+    if (perm() !== "default") return;   /* granted or denied: nothing left to ask */
     var evs = ["pointerdown", "touchstart", "keydown", "scroll"];
     function fire() {
       evs.forEach(function (n) { window.removeEventListener(n, fire, true); });
@@ -1248,11 +1249,13 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     var st = "unknown";
     try { st = (window.Notification && Notification.permission) || "unknown"; } catch (e) { st = "unknown"; }
     var line = st === "granted" ? "إشعارات طلباتك بتوصل على الجهاز ده."
-      : (st === "denied" ? "المتصفح مقفّل الإشعارات للموقع ده من إعداداته."
+      : (st === "denied" ? "الإشعارات مقفولة للموقع ده من إعدادات المتصفح. افتح كروم ← الإعدادات ← إعدادات المواقع ← oneway-shop.github.io ← الإشعارات ← سماح."
       : "المتصفح لسه مسألناش على الإشعارات.");
+    var btn = (st === "granted") ? "" :
+      '<button class="btn btn--solid acct__btn" type="button" id="acctPushBtn">فعّل الإشعارات</button>';
     return '<div class="acct__card"><div class="acct__who"><div><div class="acct__name">الإشعارات</div>' +
       '<div class="acct__sub">' + esc(line) + '</div></div></div></div>' +
-      '<p class="acct__note">بنبعتلك إشعار لما حالة طلبك تتغير، ولما نوصل بالطلب.</p>';
+      '<p class="acct__note">بنبعتلك إشعار لما حالة طلبك تتغير، ولما نوصل بالطلب.</p>' + btn;
   }
 
   function tplSettings(a) {
@@ -1564,6 +1567,12 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
           err("err-lphone", "البيانات مش مطابقة. اتأكد من الرقم وكلمة السر وجرب تاني.");
         })
         .catch(function () { lb.disabled = false; lb.textContent = "دخول"; err("err-lphone", "مقدرناش ندخلك — اتأكد من النت وجرب تاني."); });
+      return;
+    }
+    if (t.closest("#acctPushBtn")) {
+      /* the ask must start inside this tap, so it runs before anything else */
+      try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}
+      setTimeout(render, 1200);
       return;
     }
     if (t.closest("#acctOut") || t.closest("#acctOut2")) { clear(); page = "signup"; render(); return; }
