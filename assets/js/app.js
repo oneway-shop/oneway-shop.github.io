@@ -162,7 +162,7 @@
       msg += "الشحن (" + info.label + "): " + info.price + " ج.م\n";
       msg += "الإجمالي: " + (cartSum() + info.price) + " ج.م";
     } else if (info.kind === "unknown") {
-      msg += "الشحن: يتحدد على واتساب\n";
+      msg += "الشحن: يتحدد من الرسايل في الموقع\n";
       msg += "الإجمالي قبل الشحن: " + cartSum() + " ج.م";
     } else {
       msg += "الإجمالي قبل الشحن: " + cartSum() + " ج.م";
@@ -173,8 +173,8 @@
 
     var wantsPrint = note || cart.some(function (l) { return l.print; });
     var asks = [];
-    if (checkout.prepay) asks.push("صورة التحويل");
-    if (wantsPrint) asks.push("صورة التصميم اللي عايز تطبعه");
+    if (checkout.prepay) asks.push("رقم التحويل");
+    if (wantsPrint) asks.push("تفاصيل التصميم اللي عايز تطبعه");
     if (asks.length) {
       msg += "\n\nمهم: الصور مش بتتبعت مع الرسالة دي. ابعت " + asks.join(" و") + " في نفس الشات بعد ما ترسل.";
     }
@@ -383,9 +383,9 @@
              '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي</span><b>' + money(cartSum() + info.price) + '</b></div>';
       note = "الشحن محسوب على " + esc(info.label) + ".";
     } else if (info.kind === "unknown") {
-      sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن (' + esc(info.label) + ')</span><b class="is-soft">يتحدد على واتساب</b></div>' +
+      sums = '<div class="cartpage__sum cartpage__sum--ship"><span>الشحن (' + esc(info.label) + ')</span><b class="is-soft">يتحدد من الرسايل</b></div>' +
              '<div class="cartpage__sum cartpage__sum--total"><span>الإجمالي قبل الشحن</span><b>' + money(cartSum()) + '</b></div>';
-      note = "سعر الشحن للمحافظة دي لسه مش متحدد، وهنأكده على واتساب.";
+      note = "سعر الشحن للمحافظة دي لسه مش متحدد، وهنأكده من الرسايل في الموقع.";
     } else {
       sums = '<div class="cartpage__sum"><span>الإجمالي قبل الشحن</span><b>' + money(cartSum()) + '</b></div>';
       note = "مصاريف الشحن بتتضاف حسب محافظتك في الخطوة الجاية";
@@ -644,7 +644,7 @@
           '<div class="pp__nophoto" id="ppNoPhoto" hidden>' +
             '<span class="pp__nophoto-dot" aria-hidden="true"></span>' +
             '<p>صور اللون ده لسه مش متوفرة</p>' +
-            '<span>بس تقدر تطلبه بالاسم على واتساب</span>' +
+            '<span>بس تقدر تطلبه بالاسم في الرسايل</span>' +
           '</div>' +
         '</div>' +
 
@@ -674,7 +674,7 @@
             '<button type="button" class="seg__btn" data-act="print" data-v="0">من غير طباعة</button>' +
             '<button type="button" class="seg__btn" data-act="print" data-v="1">طباعة على ذوقك</button>' +
           '</div>' +
-'<p class="printcard__note">لو عندك تصميم معين ابعتهولنا على واتساب - ' + (printFeeOf(p) === 0 ? "الطباعة مجانية على القطعة" : "الطباعة بتضيف " + printFeeOf(p) + " ج.م على القطعة") + '</p>' +
+'<p class="printcard__note">لو عندك تصميم معين ابعتهولنا في الرسايل - ' + (printFeeOf(p) === 0 ? "الطباعة مجانية على القطعة" : "الطباعة بتضيف " + printFeeOf(p) + " ج.م على القطعة") + '</p>' +
         '</section>' +
 
         '<div class="buybar">' +
@@ -692,7 +692,7 @@
           '<li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/></svg><span>التوصيل خلال 4 أيام من الطلب (الموديل يتطبع بعد الأوردر)</span></li>' +
         '</ul>' +
 
-        '<a class="pp__ask" id="ppAsk" href="' + waLink() + '" target="_blank" rel="noopener">عندك سؤال؟ كلمنا على واتساب</a>' +
+        '<a class="pp__ask" id="ppAsk" href="#/chat">عندك سؤال؟ كلمنا في الرسايل</a>' +
       '</div>';
   }
 
@@ -752,8 +752,7 @@
     refs.price.textContent = p.price;
 
     if (refs.ask) {
-      var q = "أهلاً Oneway، عندي سؤال عن " + p.name + (c ? " — اللون: " + c.name : "");
-      refs.ask.setAttribute("href", waLink() + "?text=" + encodeURIComponent(q));
+      refs.ask.setAttribute("href", "#/chat");
     }
   }
 
@@ -959,18 +958,18 @@
           '<button type="button" class="seg__btn" data-act="prepay" data-v="0">دفع عند الاستلام</button>' +
           '<button type="button" class="seg__btn" data-act="prepay" data-v="1">دفعت مقدمًا</button>' +
         '</div>' +
-        '<p class="field__hint" id="payHint" hidden>هتطلب منك تبعت صورة التحويل في نفس الشات بعد الطلب.</p>' +
+        '<p class="field__hint" id="payHint" hidden>هتطلب منك تبعت رقم التحويل في الرسايل بعد الطلب.</p>' +
         '<div class="paynum" id="payNum" hidden>' +
           '<span class="paynum__label">حوّل المبلغ على الرقم ده</span>' +
           '<b class="paynum__num" dir="ltr">' + esc(siteText("transfer_number")) + '</b>' +
-          '<span class="paynum__hint">وبعد ما تحوّل، ابعت صورة التحويل على واتساب.</span>' +
+          '<span class="paynum__hint">وبعد ما تحوّل، ابعتلنا رقم التحويل واسمك في الرسايل.</span>' +
         '</div>' +
       '</div>' +
 
       '<label class="field">' +
         '<span class="field__label">ملاحظة على الطباعة <em>(اختياري)</em></span>' +
         '<textarea class="field__input" rows="2" data-field="note" placeholder="اكتب تفاصيل الطباعة اللي عايزها هنا">' + esc(checkout.note) + '</textarea>' +
-        '<span class="field__hint">لو عندك تصميم جاهز، ابعته صورة في نفس الشات بعد ما تبعت الطلب.</span>' +
+        '<span class="field__hint">لو عندك تصميم جاهز، ابعتلنا تفاصيله في الرسايل بعد ما تبعت الطلب.</span>' +
       '</label>' +
 
       '<p class="cform__err" id="formErr" hidden>كمّل الاسم والتلفون والموقع قبل ما تبعت الطلب.</p>' +
@@ -1075,7 +1074,7 @@
   });
   function syncCheckoutLink() {
     var a = $("cartOrder");
-    if (a && a.tagName === "A") a.setAttribute("href", waLink() + "?text=" + encodeURIComponent(cartMessage()));
+    if (a && a.tagName === "A") a.setAttribute("href", "#/cart");
   }
 
   function showFieldErrors(errs) {
@@ -1482,8 +1481,8 @@
       if (show) {
         wa.innerHTML = '<section class="order">' +
           '<h2 class="order__title">عايز تسأل قبل ما تطلب؟</h2>' +
-          '<p class="order__text">كلمنا على واتساب وابعتلنا المقاس أو الطباعة اللي محتاجها.</p>' +
-          '<a class="btn btn--solid" href="' + waLink() + '" target="_blank" rel="noopener">كلمنا على واتساب</a>' +
+          '<p class="order__text">كلمنا في الرسايل وابعتلنا المقاس أو الطباعة اللي محتاجها.</p>' +
+          '<a class="btn btn--solid" href="#/chat">كلمنا في الرسايل</a>' +
         '</section>';
       }
     }
