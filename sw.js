@@ -1,5 +1,5 @@
 1/* Oneway service worker — app shell + product photos, all paths relative to the site root */
-var CACHE = "oneway-v24";
+var CACHE = "oneway-v26";
 
 var SHELL = [
   "./",
@@ -12,7 +12,6 @@ var SHELL = [
   "assets/img/icon-192.png",
   "assets/img/icon-512.png",
   "assets/img/apple-touch-icon.png",
-  "assets/img/og.jpg",
   "assets/img/black-hoodie.webp",
   "assets/img/white-hoodie.webp",
   "assets/img/burgundy-hoodie.webp",
@@ -21,14 +20,7 @@ var SHELL = [
   "assets/img/round-black.webp",
   "assets/img/round-navy.webp",
   "assets/img/round-burgundy.webp",
-  "assets/img/blue-polo.webp",
-  "assets/img/print-1.jpg",
-  "assets/img/print-2.jpg",
-  "assets/img/print-3.jpg",
-  "assets/img/print-4.jpg",
-  "assets/img/print-5.jpg",
-  "assets/img/print-6.jpg",
-  "assets/img/print-7.jpg"
+  "assets/img/blue-polo.webp"
 ];
 
 self.addEventListener("install", function (event) {
