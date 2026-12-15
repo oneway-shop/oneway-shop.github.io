@@ -1012,6 +1012,14 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       });
     } catch (e) {}
     window.OW_PUSH = OS;
+    /* the phone may already allow notifications: make sure the SDK is really subscribed */
+    try {
+      if (OS.User && OS.User.PushSubscription && !OS.User.PushSubscription.optedIn) {
+        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+          Promise.resolve(OS.User.PushSubscription.optIn()).catch(function () {});
+        }
+      }
+    } catch (e) {}
     try { await identify(); } catch (e) {}
     arm();
   });
@@ -1061,6 +1069,11 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     try {
       var id = await pushKey(ph);
       if (id) await OS.login(id);
+      try {
+        if (OS.User && OS.User.PushSubscription && !OS.User.PushSubscription.optedIn) {
+          await OS.User.PushSubscription.optIn();
+        }
+      } catch (e) {}
     } catch (e) {}
   }
 
@@ -1079,7 +1092,14 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     /* the visitor is only marked once the browser has actually answered */
     Promise.resolve(pr).then(function (ok) {
       markAsked();
-      if (ok === true || perm() === "granted") return identify();
+      if (ok === true || perm() === "granted") {
+        try {
+          if (OS.User && OS.User.PushSubscription && !OS.User.PushSubscription.optedIn) {
+            Promise.resolve(OS.User.PushSubscription.optIn()).catch(function () {});
+          }
+        } catch (e) {}
+        return identify();
+      }
     }).catch(function () { markAsked(); });
   }
   window.OW_askPush = askOnce;
@@ -1123,7 +1143,15 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   function diagLine() {
     var p = "unknown";
     try { p = (window.Notification && Notification.permission) || "unknown"; } catch (e) { p = "unknown"; }
-    return "الحالة: " + p + " · OneSignal: " + (window.OW_PUSH ? "ready" : "not-ready") + (pushErr ? " · " + pushErr : "");
+    var sub = " · sub:n/a";
+    try {
+      var OS = window.OW_PUSH;
+      if (OS && OS.User && OS.User.PushSubscription) {
+        var ps = OS.User.PushSubscription;
+        sub = " · sub:" + (ps.id ? String(ps.id).slice(0, 8) : "none") + " · optedIn:" + (ps.optedIn ? "yes" : "no");
+      }
+    } catch (e) { sub = " · sub:err"; }
+    return "الحالة: " + p + " · OneSignal: " + (window.OW_PUSH ? "ready" : "not-ready") + sub + (pushErr ? " · " + pushErr : "");
   }
 
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
@@ -1605,23 +1633,40 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         setTimeout(render, 900);
       };
 
-      /* ask the phone itself, inside this tap, so a slow SDK cannot swallow the ask */
-      var pr = null;
-      try {
-        if (window.Notification && Notification.requestPermission) pr = Notification.requestPermission();
-      } catch (e) { pushErr = "req:" + (e && e.message ? e.message : "err"); }
-
-      if (pr && pr.then) {
-        pr.then(function (ans) {
-          if (ans === "granted") { try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {} settle("تم السماح — بنجهز الإشعارات على الجهاز…"); }
-          else if (ans === "denied") settle("الإشعارات مقفولة للموقع ده من إعدادات كروم. افتح كروم ← الإعدادات ← إعدادات المواقع ← oneway-shop.github.io ← الإشعارات ← سماح.");
-          else settle("المتصفح مردش على الطلب — دوس تاني.");
+      /* OneSignal's own flow: ask for the permission, then opt the push subscription in.
+         Asking the browser alone leaves the SDK unsubscribed, which is a player with no endpoint. */
+      var os = window.OW_PUSH;
+      var blockedMsg = "الإشعارات مقفولة للموقع ده من إعدادات كروم. افتح كروم ← الإعدادات ← إعدادات المواقع ← oneway-shop.github.io ← الإشعارات ← سماح.";
+      if (os && os.Notifications && os.User && os.User.PushSubscription) {
+        Promise.resolve(os.Notifications.requestPermission()).then(function (ok) {
+          if (ok === false) { settle(blockedMsg); return; }
+          return Promise.resolve(os.User.PushSubscription.optIn()).then(function () {
+            setTimeout(function () {
+              var id = "";
+              try { id = os.User.PushSubscription.id || ""; } catch (e) {}
+              settle(id ? "تم — الإشعارات مفعّلة على الجهاز ده." : "تم السماح، بس لسه مفيش اشتراك — دوس تاني.");
+            }, 1500);
+          });
         }).catch(function (e) {
-          pushErr = "pr:" + (e && e.message ? e.message : "err");
-          settle("المتصفح رفض يفتح الطلب — دوس تاني.");
+          pushErr = "os:" + (e && e.message ? e.message : "err");
+          settle("حصلت مشكلة في تفعيل الإشعارات — دوس تاني.");
         });
+      } else {
+        var pr = null;
+        try {
+          if (window.Notification && Notification.requestPermission) pr = Notification.requestPermission();
+        } catch (e) { pushErr = "req:" + (e && e.message ? e.message : "err"); }
+        if (pr && pr.then) {
+          pr.then(function (ans) {
+            if (ans === "granted") settle("تم السماح — بنجهز الإشعارات على الجهاز…");
+            else if (ans === "denied") settle(blockedMsg);
+            else settle("المتصفح مردش على الطلب — دوس تاني.");
+          }).catch(function (e) {
+            pushErr = "pr:" + (e && e.message ? e.message : "err");
+            settle("المتصفح رفض يفتح الطلب — دوس تاني.");
+          });
+        }
       }
-      try { if (window.OW_PUSH && window.OW_askPush) window.OW_askPush(); } catch (e) { pushErr = "os:" + (e && e.message ? e.message : "err"); }
 
       setTimeout(function () {
         if (settled) return;
