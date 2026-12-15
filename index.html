@@ -873,8 +873,8 @@
       await OS.init({
         appId: APP_ID,
         safari_web_id: SAFARI,
-        serviceWorkerPath: "sw.js",
-        serviceWorkerParam: { scope: "/" },
+        serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/push/onesignal/" },
         notifyButton: { enable: false }
       });
     } catch (e) {}
