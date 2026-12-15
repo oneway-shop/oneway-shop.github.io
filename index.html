@@ -332,7 +332,7 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=77" defer></script>
+<script src="assets/js/app.js?v=78" defer></script>
 
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
@@ -433,7 +433,6 @@
 
   var pend = get(PK);
   if (pend) bar('عندك طلب لسه مبعتش — طلبك محفوظ على جهازك.<br><b data-retry="1" style="cursor:pointer;color:#8a2b1e;text-decoration:underline">حاول تاني</b>');
-  }
 })();
 </script>
 
@@ -605,9 +604,12 @@
   function api(params) {
     if (params && params.phone && !params.tok) params.tok = tok();
     var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
-    return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow" })
-      .then(function (r) { return r.text(); })
-      .then(function (t) { return JSON.parse(t); });
+    var ctl = window.AbortController ? new AbortController() : null;
+    var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
+    return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(tm); return r.text(); })
+      .then(function (t) { clearTimeout(tm); return JSON.parse(t); })
+      .catch(function (e) { clearTimeout(tm); throw e; });
   }
 
   var TK = "oneway-chat-tok-v1";
@@ -625,6 +627,39 @@
     var d = new Date(), h = d.getHours(), m = d.getMinutes();
     var ap = h < 12 ? "ص" : "م", hh = h % 12; if (hh === 0) hh = 12;
     return hh + ":" + (m < 10 ? "0" + m : m) + " " + ap;
+  }
+
+  var SKEWK = "oneway-chat-skew-v1";
+  function parseStamp(t) {
+    var m = String(t || "").match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function clockSkew() { var v = parseInt(get(SKEWK), 10); return isFinite(v) ? v : null; }
+  /* rows are stamped in the sheet's own timezone: learn the gap from the newest row, then show Cairo time */
+  function learnSkew(list) {
+    var newest = null;
+    (list || []).forEach(function (m) { var d = parseStamp(m.t); if (d && (!newest || d > newest)) newest = d; });
+    if (!newest) return;
+    var delta = newest.getTime() - Date.now();
+    if (Math.abs(delta) > 14 * 3600 * 1000) return;
+    set(SKEWK, String(Math.round(delta / 900000) * 900000));
+  }
+  function showTime(t) {
+    var raw = String(t || "").trim();
+    if (!raw) return "";
+    var d = parseStamp(raw);
+    if (!d) return raw;
+    if (d.getFullYear() < 2020) return "";
+    var sk = clockSkew();
+    if (sk !== null) d = new Date(d.getTime() - sk);
+    var hh = d.getHours(), mm = d.getMinutes(), ap = hh < 12 ? "ص" : "م", h12 = hh % 12;
+    if (h12 === 0) h12 = 12;
+    var hm = h12 + ":" + (mm < 10 ? "0" + mm : mm) + " " + ap;
+    var now = new Date();
+    if (d.toDateString() === now.toDateString()) return hm;
+    return d.getDate() + "/" + (d.getMonth() + 1) + " " + hm;
   }
 
   function bubble(m) {
@@ -645,7 +680,7 @@
     var del = (mine && m.row && m.state === "sent")
       ? '<button type="button" class="chat__del" data-del-row="' + esc(m.row) + '" aria-label="امسح الرسالة">×</button>' : "";
     return '<div class="chat__b ' + (mine ? "chat__b--me" : "chat__b--them") + '">' + body + del +
-      '<span class="chat__b--time">' + esc(m.t) + '</span>' + st + '</div>';
+      '<span class="chat__b--time">' + esc(showTime(m.t)) + '</span>' + st + '</div>';
   }
 
   var imgCache = {};
@@ -679,17 +714,25 @@
   function load() {
     var ph = savedPhone();
     if (!ph) { render([]); return; }
+    if (!lastServer.length) thread.innerHTML = '<p class="chat__empty">بنجيب رسايلك…</p>';
     api({ action: "thread", phone: ph }).then(function (d) {
       if (d && d.ok === false && d.error === "auth") {
         thread.innerHTML = '<p class="chat__empty">المحادثة محمية على الجهاز ده. ابعت رسالة واحدة عشان تتفتح، وبعدها هتشوف كل رسايلك.</p>';
         return;
       }
       lastServer = (d && d.ok && d.messages) ? d.messages : [];
+      learnSkew(lastServer);
       render(lastServer);
       if (lastServer.some(function (m) { return m.from === "المحل" && !m.rd; })) {
         api({ action: "cseen", phone: ph }).catch(function () {});
       }
-    }).catch(function () { render(lastServer); });
+    }).catch(function () {
+      if (!lastServer.length) {
+        thread.innerHTML = '<p class="chat__empty">مش قادرين نجيب الرسايل دلوقتي — <b id="chatReload" style="cursor:pointer;text-decoration:underline">حاول تاني</b></p>';
+        return;
+      }
+      render(lastServer);
+    });
   }
 
   function markState(id, state) {
@@ -802,6 +845,7 @@
   }
 
   thread.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest("#chatReload")) { load(); return; }
     var d = e.target && e.target.closest ? e.target.closest("[data-del-row]") : null;
     if (d) {
       var rw = d.getAttribute("data-del-row");
