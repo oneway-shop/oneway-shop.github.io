@@ -1032,22 +1032,22 @@
     } catch (e) {}
   }
 
-  /* one ask per visitor: the browser's own dialog, never a second nag */
+  /* one ask per visitor: the browser's own dialog, never a second nag.
+     requestPermission() MUST be the first call inside the gesture task:
+     Chrome on Android silently refuses it once an await has broken the gesture. */
   function askOnce() {
-    if (asked()) { identify(); return; }
-    var p = perm();
-    if (p !== "default") { markAsked(); return; }
     var OS = window.OW_PUSH;
+    var p = perm();
+    if (asked()) { if (p === "granted") identify(); return; }
+    if (p !== "default") { markAsked(); return; }
     if (!OS || !OS.Notifications) return;
-    markAsked();
-    (async function () {
-      try {
-        var ph = phoneNow();
-        if (ph) { var id = await pushKey(ph); if (id) await OS.login(id); }
-      } catch (e) {}
-      try { await OS.Notifications.requestPermission(); } catch (e) {}
-      try { await identify(); } catch (e) {}
-    })();
+    var pr;
+    try { pr = OS.Notifications.requestPermission(); } catch (e) { return; }
+    /* the visitor is only marked once the browser has actually answered */
+    Promise.resolve(pr).then(function (ok) {
+      markAsked();
+      if (ok === true || perm() === "granted") return identify();
+    }).catch(function () { markAsked(); });
   }
   window.OW_askPush = askOnce;
 
@@ -1057,7 +1057,7 @@
     var evs = ["pointerdown", "touchstart", "keydown", "scroll"];
     function fire() {
       evs.forEach(function (n) { window.removeEventListener(n, fire, true); });
-      setTimeout(askOnce, 150);
+      askOnce();   /* same task as the gesture, no timer */
     }
     evs.forEach(function (n) { window.addEventListener(n, fire, { once: true, passive: true, capture: true }); });
   }
