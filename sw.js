@@ -1,6 +1,5 @@
-importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 1/* Oneway service worker — app shell + product photos, all paths relative to the site root */
-var CACHE = "oneway-v36";
+var CACHE = "oneway-v37";
 
 var SHELL = [
   "./",
