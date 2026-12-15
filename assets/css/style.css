@@ -1314,3 +1314,57 @@ img.is-broken { opacity: 0; }
   display: block;
 }
 .chip--views b { font-weight: 600; font-size: 11px; }
+
+/* ---------- تابع طلبك ---------- */
+
+.monogram svg { width: 21px; height: 21px; }
+
+.track__card {
+  background: var(--card);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: 0 1px 0 rgba(91, 18, 32, 0.04);
+}
+.track__note { font-size: 13.5px; color: var(--muted); line-height: 1.8; margin-bottom: 12px; }
+.track__input {
+  width: 100%;
+  height: 54px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(91, 18, 32, 0.18);
+  background: #fff;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+.track__input:focus { outline: none; border-color: rgba(91, 18, 32, 0.5); }
+.track__btn { width: 100%; }
+.track__msg {
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--burgundy);
+  background: rgba(91, 18, 32, 0.06);
+  border-radius: 14px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.track__out { display: grid; gap: 12px; margin-top: 14px; }
+.tord { border: 1px solid rgba(91, 18, 32, 0.1); border-radius: 18px; padding: 14px; background: #fff; }
+.tord__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.tord__no { font-weight: 800; font-size: 16px; color: var(--ink); }
+.tord__date { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.tord__st { font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: rgba(91, 18, 32, 0.08); color: var(--burgundy); white-space: nowrap; }
+.tord__st[data-st="اتسلم"] { background: #e4f2e6; color: #1f6b32; }
+.tord__st[data-st="اتلغى"] { background: #f8e2df; color: #9b2b20; }
+.tord__st[data-st="اتشحن"] { background: #e4edfa; color: #1f4d8a; }
+.tord__st[data-st="بيتجهز"] { background: #fdf1d9; color: #8a5a12; }
+.tord__steps { display: flex; gap: 6px; margin-top: 14px; }
+.tord__step { flex: 1; text-align: center; font-size: 11px; color: var(--muted-soft); }
+.tord__step span { display: block; height: 5px; border-radius: 999px; background: rgba(91, 18, 32, 0.12); margin-bottom: 6px; }
+.tord__step.is-on { color: var(--burgundy); font-weight: 700; }
+.tord__step.is-on span { background: var(--burgundy); }
+.tord__step.is-off { color: #9b2b20; font-weight: 700; }
+.tord__step.is-off span { background: #9b2b20; }
+.tord__items { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.9; }
+.tord__total { margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
