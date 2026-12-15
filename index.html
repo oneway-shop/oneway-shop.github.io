@@ -1159,7 +1159,22 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   function put(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
   function clear() { try { localStorage.removeItem(KEY); } catch (e) {} }
   function phoneOk(v) { return /^01[0-9]{9}$/.test(String(v || "").replace(/[^0-9]/g, "")); }
-  function emailOk(v) { return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(String(v || "").trim()); }
+  function emailOk(v) {
+    var s = String(v == null ? "" : v).trim();
+    if (!s || /\s/.test(s)) return false;
+    var parts = s.split("@");
+    if (parts.length !== 2) return false;
+    var local = parts[0], domain = parts[1];
+    if (!local || !domain) return false;
+    if (!/^[A-Za-z0-9._%+-]+$/.test(local)) return false;
+    if (local.charAt(0) === "." || local.charAt(local.length - 1) === "." || local.indexOf("..") > -1) return false;
+    if (domain.length > 253) return false;
+    if (!/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(domain)) return false;
+    if (/(^|\.)-|-(\.|$)/.test(domain)) return false;
+    var tld = domain.split(".").pop();
+    return /^[A-Za-z]{2,}$/.test(tld);
+  }
+  var EMAIL_MSG = "الإيميل مش صح، اكتبه زي example@gmail.com";
   function govs() { return (window.OW_GOVS && window.OW_GOVS.length) ? window.OW_GOVS : ["القاهرة", "الجيزة", "الإسكندرية"]; }
 
   function govSelect(sel) {
@@ -1189,7 +1204,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
           '<textarea class="field__input" rows="2" data-a="addr" placeholder="المدينة أو الحي، الشارع، رقم العمارة">' + esc(a.addr) + '</textarea>' +
           '<span class="field__err" id="err-addr" hidden></span></label>' +
         '<label class="field"><span class="field__label">الإيميل</span>' +
-          '<input class="field__input" type="email" inputmode="email" data-a="email" value="' + esc(a.email) + '" placeholder="name@mail.com" autocomplete="email" dir="ltr">' +
+          '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="email" value="' + esc(a.email) + '" placeholder="name@mail.com" dir="ltr">' +
           '<span class="field__err" id="err-email" hidden></span></label>' +
         '<label class="field"><span class="field__label">كلمة السر</span>' +
           '<input class="field__input" type="password" data-a="pass" value="" placeholder="٦ حروف أو أكتر" autocomplete="new-password" dir="ltr">' +
@@ -1269,7 +1284,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         '<input class="field__input" type="tel" inputmode="tel" data-a="phone" value="' + esc(a.phone) + '" dir="ltr">' +
         '<span class="field__err" id="err-phone" hidden></span></label>' +
       '<label class="field"><span class="field__label">الإيميل</span>' +
-        '<input class="field__input" type="email" inputmode="email" data-a="email" value="' + esc(a.email) + '" dir="ltr">' +
+        '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="email" value="' + esc(a.email) + '" dir="ltr">' +
         '<span class="field__err" id="err-email" hidden></span></label>' +
       '<label class="field"><span class="field__label">كلمة السر الحالية</span>' +
         '<input class="field__input" type="password" data-a="pass" value="" autocomplete="current-password" dir="ltr">' +
@@ -1468,6 +1483,18 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     else if (p === "terms") body.innerHTML = tplTerms();
     else if (p === "thanks") body.innerHTML = tplThanks();
     wireEyes();
+    (function () {
+      var em = body.querySelector('[data-a="email"]');
+      if (!em) return;
+      var box = document.getElementById("err-email");
+      em.addEventListener("blur", function () {
+        var v = em.value.trim();
+        if (box && v && !emailOk(v)) { box.hidden = false; box.textContent = EMAIL_MSG; }
+      });
+      em.addEventListener("input", function () {
+        if (box && !box.hidden && emailOk(em.value.trim())) { box.hidden = true; box.textContent = ""; }
+      });
+    })();
     try { if (a && a.phone) recordInstall(); } catch (e) {}
     window.scrollTo(0, 0);
   }
@@ -1584,7 +1611,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     if (!phoneOk(phone)) { err("err-phone", "اكتب رقم تلفون مصري صحيح، مثال 01012345678"); bad = true; }
     if (gov.length < 2) { err("err-gov", "اختار المحافظة"); bad = true; }
     if (addr.length < 5) { err("err-addr", "اكتب الشارع ورقم العمارة"); bad = true; }
-    if (!emailOk(email)) { err("err-email", "اكتب إيميل صح"); bad = true; }
+    if (!emailOk(email)) { err("err-email", EMAIL_MSG); bad = true; }
     if (pass.length < 6) { err("err-pass", "اكتب كلمة السر (٦ حروف أو أكتر)"); bad = true; }
     if (newpass && newpass.length < 6) { err("err-pass", "كلمة السر الجديدة ٦ حروف أو أكتر"); bad = true; }
     if (bad) return;
