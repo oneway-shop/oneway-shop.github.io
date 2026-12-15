@@ -1123,7 +1123,7 @@
     fetch(ORDER_EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.text(); })
       .then(function (t) { clearTimeout(tm); var d = JSON.parse(t); if (!d || d.ok !== true) throw new Error("bad"); clearPending(); hidePendingBar(); orderDone(String(d.no || "")); })
-      .catch(function () { clearTimeout(tm); savePending(qs); orderFail(); });
+      .catch(function () { clearTimeout(tm); savePending(qs); showPendingBar(); orderFail(); });
    } catch (e) { orderFail(); }
   }
 
