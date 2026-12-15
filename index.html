@@ -519,7 +519,14 @@
     if (!sv || !sv.no) { emptyState(); return; }
     if (!sv.phone) { savedHead.hidden = false; savedOut.innerHTML = '<p class="track__msg">محتاجين رقم الطلب ورقم التليفون مع بعض عشان نعرض الحالة.</p>'; return; }
     savedHead.hidden = false;
-    savedOut.innerHTML = '<p class="track__msg">بنجيب حالة طلبك…</p>';
+    var SCK = "oneway-last-status-v1";
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(SCK) || "null"); } catch (e) { cached = null; }
+    if (cached && cached.no === sv.no && cached.list && cached.list.length) {
+      savedOut.innerHTML = cardsHtml(cached.list);
+    } else {
+      savedOut.innerHTML = '<p class="track__msg">بنجيب حالة طلبك…</p>';
+    }
     var settled = false;
     var guard = setTimeout(function () {
       if (settled) return;
@@ -534,9 +541,11 @@
       var list = d.orders || [];
       if (!list.length) {
         savedOut.innerHTML = '<p class="track__msg">مش لاقيين طلبك في السجلات. كلمنا في الرسايل وهنساعدك.</p>';
+        try { localStorage.removeItem(SCK); } catch (e) {}
         return;
       }
       savedOut.innerHTML = cardsHtml(list);
+      try { localStorage.setItem(SCK, JSON.stringify({ no: sv.no, list: list, t: Date.now() })); } catch (e) {}
     }).catch(function () {
       if (settled) return;
       done();
