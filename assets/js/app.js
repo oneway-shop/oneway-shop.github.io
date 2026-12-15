@@ -820,6 +820,7 @@
     paintProduct();
     showView("product");
     window.scrollTo(0, 0);
+    location.hash = "#/track";
   }
 
   viewProduct.addEventListener("click", function (e) {
