@@ -1021,6 +1021,7 @@
       '<a class="btn btn--solid" href="#/track" style="margin-top:16px;display:inline-flex">تابع حالة الطلب</a>' +
     '</div></div>';
     window.scrollTo(0, 0);
+    setTimeout(function () { location.hash = "#/track"; }, 1200);
   }
 
   function orderFail() {
