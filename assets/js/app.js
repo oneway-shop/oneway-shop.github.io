@@ -1030,6 +1030,8 @@
     if (box) { box.hidden = false; box.textContent = "مقدرناش نبعت الطلب — اتأكد من النت وجرب تاني."; }
   }
 
+  var ORDER_EP = "https://script.google.com/macros/s/AKfycby9aCOfmmBmqaGC1FaqisPcqagukU8kiVID5a7HPegWqh8_b72VUnqqR2QKAR8XU8KMDQ/exec";
+
   function submitOrder() {
    try {
     var errs = checkoutErrors();
@@ -1058,7 +1060,7 @@
       "&note=" + encodeURIComponent(checkout.note.trim());
     var ctl = window.AbortController ? new AbortController() : null;
     var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
-    fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
+    fetch(ORDER_EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.text(); })
       .then(function (t) { clearTimeout(tm); var d = JSON.parse(t); if (!d || d.ok !== true) throw new Error("bad"); orderDone(String(d.no || "")); })
       .catch(function () { clearTimeout(tm); orderFail(); });
