@@ -572,7 +572,16 @@
     bindCards();
   }
 
+  function syncTrackTab() {
+    var t = document.getElementById("tabTrack");
+    if (!t) return;
+    var has = false;
+    try { has = !!localStorage.getItem("oneway-last-order-v1"); } catch (e) { has = false; }
+    t.hidden = !has;
+  }
+
   function route() {
+    syncTrackTab();
     var h = location.hash || "";
     if (h === "#collection" || h === "#hoodies" || h === "#pants") revealCollection();
     syncInstallBar();
