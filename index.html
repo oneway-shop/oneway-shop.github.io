@@ -330,7 +330,7 @@
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycby3gy3cVFfct_HwLLH_vYgYToDPNAhTHCwUzqXE-9rAmAJ_J9FXpiZk0be7sk_bmfgHBw/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbxgMJyo6wxcafB2pR-Zv6Fnnu6BbuKpyXw75n9rgcf8pA0J-TrCSRHupVQEB6Zpqlzuyw/exec";
   var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
   var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
@@ -433,7 +433,7 @@
 <script>
 /* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycby3gy3cVFfct_HwLLH_vYgYToDPNAhTHCwUzqXE-9rAmAJ_J9FXpiZk0be7sk_bmfgHBw/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbxgMJyo6wxcafB2pR-Zv6Fnnu6BbuKpyXw75n9rgcf8pA0J-TrCSRHupVQEB6Zpqlzuyw/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
   var savedOut = document.getElementById("trackSavedOut");
@@ -493,9 +493,10 @@
   function loadSaved() {
     var sv = savedOrder();
     if (!sv || !sv.no) { emptyState(); return; }
+    if (!sv.phone) { savedHead.hidden = false; savedOut.innerHTML = '<p class="track__msg">محتاجين رقم الطلب ورقم التليفون مع بعض عشان نعرض الحالة.</p>'; return; }
     savedHead.hidden = false;
     savedOut.innerHTML = '<p class="track__msg">بنجيب حالة طلبك…</p>';
-    api({ action: "track", order: sv.no }).then(function (d) {
+    api({ action: "track", order: sv.no, phone: sv.phone || "" }).then(function (d) {
       if (!d || d.ok !== true) throw new Error("bad");
       var list = d.orders || [];
       if (!list.length) {
@@ -533,7 +534,7 @@
 <script>
 /* Oneway: دردشة — إرسال فوري زي واتساب: الرسالة تظهر على طول، حالة صغيرة، منع التكرار، وطابور أوفلاين */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycby3gy3cVFfct_HwLLH_vYgYToDPNAhTHCwUzqXE-9rAmAJ_J9FXpiZk0be7sk_bmfgHBw/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbxgMJyo6wxcafB2pR-Zv6Fnnu6BbuKpyXw75n9rgcf8pA0J-TrCSRHupVQEB6Zpqlzuyw/exec";
   var view = document.getElementById("view-chat");
   if (!view) return;
   var thread = document.getElementById("chatThread");
