@@ -1294,9 +1294,37 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '<div id="acctPushDiag" style="font-size:11px;color:#8d7c76;margin-top:10px;line-height:1.7">' + esc(diagLine()) + '</div>';
   }
 
+  var installEvt = null;
+  var justInstalled = false;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    try { e.preventDefault(); } catch (err) {}
+    installEvt = e;
+  });
+  window.addEventListener("appinstalled", function () {
+    installEvt = null;
+    justInstalled = true;
+    if (page === "settings") render();
+  });
+
+  function isStandalone() {
+    try {
+      return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+  function installSupported() { return ("onbeforeinstallprompt" in window); }
+
+  function installRow() {
+    if (isStandalone() || justInstalled) {
+      return '<button class="acct__item" type="button" disabled><span>الموقع متثبت على الجهاز ده</span><span class="acct__chev">‹</span></button>';
+    }
+    if (!installSupported()) return "";
+    return '<button class="acct__item" type="button" id="acctInstall"><span>ثبت الموقع</span><span class="acct__chev">‹</span></button>';
+  }
+
   function tplSettings(a) {
     return '<div class="acct__list">' +
       '<button class="acct__item" type="button" id="acctClear"><span>امسح بياناتي من الجهاز ده</span><span class="acct__chev">‹</span></button>' +
+      installRow() +
       '<button class="acct__item" type="button" id="acctOut2"><span>تسجيل الخروج</span><span class="acct__chev">‹</span></button>' +
       '</div>' +
       '<p class="acct__note">المسح بيشيل اسمك وتليفونك وعنوانك من المتصفح ده بس. بيانات طلباتك عندنا زي ما هي.</p>';
@@ -1677,6 +1705,30 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         if (!pushErr) pushErr = "no-answer-4s";
         settle("مفيش رد من المتصفح — دوس تاني، ولو فضل كده الإشعارات مقفولة من إعدادات كروم.");
       }, 4000);
+      return;
+    }
+    if (t.closest("#acctInstall")) {
+      var ir = t.closest("#acctInstall");
+      if (installEvt) {
+        var ev = installEvt;
+        installEvt = null;
+        try { ev.prompt(); } catch (e) {}
+        if (ev.userChoice && ev.userChoice.then) {
+          ev.userChoice.then(function (res) {
+            if (res && res.outcome === "accepted") { justInstalled = true; render(); }
+          }, function () {});
+        }
+        return;
+      }
+      /* no deferred prompt on this device: say what to do instead of doing nothing */
+      var host = ir.parentNode;
+      if (host && !document.getElementById("acctInstallHint")) {
+        var hint = document.createElement("p");
+        hint.className = "acct__note";
+        hint.id = "acctInstallHint";
+        hint.textContent = "المتصفح مش بيعرض التثبيت دلوقتي. من كروم: النقط التلاتة فوق ← «إضافة إلى الشاشة الرئيسية».";
+        host.parentNode.insertBefore(hint, host.nextSibling);
+      }
       return;
     }
     if (t.closest("#acctOut") || t.closest("#acctOut2")) { clear(); page = "signup"; render(); return; }
