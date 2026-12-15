@@ -251,14 +251,17 @@
     try {
       var raw = localStorage.getItem(CHECKOUT_KEY);
       var o = raw ? JSON.parse(raw) : null;
-      return {
-        name: (o && o.name) || "",
-        phone: (o && o.phone) || "",
-        address: (o && o.address) || "",
+      /* a previous customer's name, phone, address and note never carry over to a new session */
+      var fresh = {
+        name: "",
+        phone: "",
+        address: "",
         gov: (o && o.gov) || "",
         prepay: !!(o && o.prepay),
-        note: (o && o.note) || ""
+        note: ""
       };
+      if (o) { try { localStorage.setItem(CHECKOUT_KEY, JSON.stringify(fresh)); } catch (e) {} }
+      return fresh;
     } catch (e) {
       return { name: "", phone: "", address: "", gov: "", prepay: false, note: "" };
     }
@@ -1022,6 +1025,7 @@
   function orderDone(no) {
     var phone = checkout.phone.trim();
     try { localStorage.setItem("oneway-last-order-v1", JSON.stringify({ no: no, phone: phone })); } catch (e) {}
+    try { localStorage.removeItem(CHECKOUT_KEY); } catch (e) {}   /* the order is placed: drop the saved draft */
     cart = []; cartSave();
     if (!viewCart) return;
     viewCart.innerHTML = '<div class="cartpage"><div class="cartpage__box" style="text-align:center">' +
