@@ -63,6 +63,614 @@
 .track__empty p { font-size:15px; color:var(--muted); margin-bottom:16px; }
 .track__cta { max-width:280px; margin:0 auto; }
 .track__refresh { border:1.5px solid rgba(91,18,32,.3); background:transparent; color:var(--burgundy); border-radius:999px; padding:6px 14px; font-family:inherit; font-size:12.5px; font-weight:700; }
+#view-chat { position:fixed; left:0; right:0; top:calc(var(--topbar-h) + env(safe-area-inset-top)); bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom)); z-index:55; background:var(--cream); overflow:hidden; }
+.chatwrap { display:flex; flex-direction:column; height:100%; }
+.chat__top { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 16px; border-bottom:1px solid var(--hairline); }
+.chat__title { font-size:16px; font-weight:800; color:var(--burgundy); }
+.chat__thread { flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px 14px 8px; display:flex; flex-direction:column; gap:8px; }
+.chat__b { max-width:80%; padding:9px 12px; border-radius:16px; font-size:14px; line-height:1.5; word-break:break-word; }
+.chat__b--me { align-self:flex-end; background:var(--burgundy); color:#fff; border-bottom-right-radius:5px; }
+.chat__b--them { align-self:flex-start; background:#fff; border:1px solid var(--hairline); color:var(--ink); border-bottom-left-radius:5px; }
+.chat__b--time { display:block; font-size:10px; opacity:.65; margin-top:3px; }
+.chat__composer { flex:0 0 auto; padding:10px 12px 12px; border-top:1px solid var(--hairline); background:var(--cream); }
+.chat__ask { display:flex; gap:8px; margin-bottom:8px; }
+.chat__row { display:flex; gap:8px; align-items:center; }
+.chat__in { flex:1 1 auto; min-width:0; border:1px solid var(--hairline); background:#fff; border-radius:999px; padding:11px 14px; font-family:inherit; font-size:14px; color:var(--ink); }
+.chat__send { flex:0 0 auto; border:0; background:var(--burgundy); color:#fff; border-radius:999px; padding:11px 18px; font-family:inherit; font-size:14px; font-weight:700; }
+.chat__note { font-size:12px; color:var(--muted); text-align:center; margin-top:6px; }
+.chat__empty { font-size:13.5px; color:var(--muted); text-align:center; margin:auto 0; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="monogram" href="#/" aria-label="Oneway — الرئيسية">O</a>
+
+  <a class="brand" href="#/">
+    <span class="brand__word">ONEWAY</span>
+    <span class="brand__sub">WINTER WEAR</span>
+  </a>
+
+  <div class="topbar__side">
+    <a class="chip chip--cart" href="#/cart" aria-label="السلة">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 8.4h14.8l-1 11.2H5.6z"/><path d="M8.8 8.4V7a3.2 3.2 0 0 1 6.4 0v1.4"/></svg>
+      <span class="chip__count" id="cartCount" hidden>0</span>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ home ============ -->
+  <div class="view" id="view-home">
+
+    <div class="closedbar" id="shopClosed" hidden>المتجر مقفول مؤقتًا — الأوردرات واقفة دلوقتي.</div>
+
+    <section class="hero">
+      <div class="hero__card">
+        <span class="hero__watermark" aria-hidden="true">ONEWAY</span>
+        <div class="hero__figure">
+          <img class="hero__img" id="heroImg" src="assets/img/black-hoodie.webp" alt="هودي Oneway أسود بكابوش وجيب أمامي" width="760" height="1002" fetchpriority="high">
+          <a class="btn btn--solid hero__cta" id="heroCta" href="#/cats">اتفرج على المجموعة</a>
+        </div>
+
+        <p class="hero__intro">كل قطعة وراها فكرة، وكل تصميم معمول عشان يبقى مختلف.<br>
+إنت مش بتشتري قطعة وخلاص… إنت بتختار ستايل معمول بروح One Way 🇪🇬🖤</p>
+
+        <div class="hero__body">
+          <span class="pill" dir="ltr">WINTER 26</span>
+          <h1 class="hero__title">شتا دافي<br><em>بستايل ون واي</em></h1>
+          <p class="hero__lead">هوديز وسويت شيرتات بمقاسات من M لـ XXL. لو عندك تصميم معين ابعتهولنا على واتساب.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="collection" id="collection" hidden>
+      <div class="section-head">
+        <span class="section-head__label">المجموعة</span>
+        <h2 class="section-head__title">كل الموديلات</h2>
+        <p class="section-head__note" id="collectionNote">مقاسات من M لـ XXL<br>دوس على أي موديل تشوف الألوان والمقاسات</p>
+      </div>
+
+
+      <div id="collectionGroups"></div>
+    </section>
+
+    <section class="features" aria-label="الطباعة والتوصيل والدفع">
+      <h2 class="visually-hidden">الطباعة والتوصيل والدفع</h2>
+      <div class="feature">
+        <span class="feature__icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l1.9 4.6 4.9.4-3.7 3.2 1.1 4.8L12 14l-4.2 2.6 1.1-4.8L5.2 8.6l4.9-.4z"/></svg>
+        </span>
+        <div class="feature__text">
+          <h3>طباعة على ذوقك</h3>
+          <p>لو عندك تصميم معين ابعتهولنا على واتساب، والطباعة بـ 50 ج.م زيادة</p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <span class="feature__icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 7.2h9.2v9.4H3.6z"/><path d="M12.8 10.4h3.7l3 3v3.2h-6.7z"/><circle cx="7.4" cy="17.8" r="1.7"/><circle cx="16.6" cy="17.8" r="1.7"/></svg>
+        </span>
+        <div class="feature__text">
+          <h3>التوصيل</h3>
+          <p>لكل محافظات مصر، ومصاريف الشحن بتظهر في السلة</p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <span class="feature__icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 7.6h16.4v10.2H3.8z"/><path d="M3.8 11.2h16.4"/><path d="M6.6 14.6h3.2"/></svg>
+        </span>
+        <div class="feature__text">
+          <h3>الدفع</h3>
+          <p>كاش عند الاستلام أو دفع مقدم</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="homeWa" hidden></div>
+
+  </div>
+
+
+  <!-- ============ categories ============ -->
+  <div class="view" id="view-cats" hidden>
+    <section class="cats">
+      <div class="cats__head">
+        <a class="back" href="#/">→ الرئيسية</a>
+        <h2 class="cats__title">اختار القسم</h2>
+      </div>
+      <div class="cats__list" id="catsList"></div>
+    </section>
+  </div>
+
+  <!-- ============ one category ============ -->
+  <div class="view" id="view-cat" hidden>
+    <section class="cats">
+      <div class="cats__head">
+        <a class="back" href="#/cats">→ الأقسام</a>
+        <h2 class="cats__title" id="catTitle"></h2>
+      </div>
+      <div class="grid grid--single" id="catGrid"></div>
+    </section>
+  </div>
+
+  <!-- ============ product ============ -->
+  <div class="view" id="view-product" hidden></div>
+
+  <!-- ============ cart ============ -->
+  <div class="view" id="view-cart" hidden></div>
+
+  <!-- ============ تابع طلبك ============ -->
+  <div class="view" id="view-track" hidden style="position:fixed;left:0;right:0;top:calc(var(--topbar-h) + env(safe-area-inset-top));bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));z-index:55;overflow:auto;background:var(--cream)">
+    <section class="cats track">
+      <div class="cats__head">
+        <a class="back" href="#/">→ الرئيسية</a>
+        <h2 class="cats__title">حالة الطلب</h2>
+      </div>
+      <div class="track__saved" id="trackSaved">
+        <div class="track__savedhead" id="trackSavedHead" hidden>
+          <span>آخر طلب ليك</span>
+          <button class="track__refresh" id="trackRefresh" type="button">تحديث</button>
+        </div>
+        <div id="trackSavedOut"></div>
+      </div>
+    </section>
+  </div>
+
+
+
+  <!-- ============ دردشة ============ -->
+  <div class="view" id="view-chat" hidden>
+    <div class="chatwrap">
+      <div class="chat__top">
+        <a class="back" href="#/">→ الرئيسية</a>
+        <span class="chat__title">دردشة</span>
+      </div>
+      <div class="chat__thread" id="chatThread"></div>
+      <form class="chat__composer" id="chatForm">
+        <div class="chat__ask" id="chatAsk">
+          <input class="chat__in" id="chatName" type="text" placeholder="اسمك" autocomplete="name">
+          <input class="chat__in" id="chatPhone" type="tel" inputmode="tel" placeholder="رقم تليفونك" autocomplete="tel">
+        </div>
+        <div class="chat__row">
+          <input class="chat__in chat__in--msg" id="chatText" type="text" placeholder="اكتب رسالتك…" autocomplete="off">
+          <button class="chat__send" id="chatSend" type="submit">إرسال</button>
+        </div>
+        <p class="chat__note" id="chatNote" hidden></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- footer on every page -->
+    <footer class="foot">
+      <span class="foot__brand">ONEWAY</span>
+      <span class="foot__tag">هوديز وسويت شيرتات — صنع بحب في مصر</span>
+      <div class="foot__social">
+        <a class="foot__link" href="https://www.instagram.com/onewayofficial.eg" data-site="instagram" target="_blank" rel="noopener" aria-label="إنستجرام Oneway">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="16.9" cy="7.1" r="0.9" fill="currentColor" stroke="none"/></svg>
+          <span>إنستجرام</span>
+        </a>
+        <a class="foot__link" href="https://www.tiktok.com/@one.way0000" data-site="tiktok" target="_blank" rel="noopener" aria-label="تيك توك Oneway">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.3 4.3v9.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14.3 4.3c.4 2 1.9 3.4 4 3.7"/></svg>
+          <span>تيك توك</span>
+        </a>
+        <a class="foot__link" href="https://www.facebook.com/share/1CrLCY7N9u/" data-site="facebook" target="_blank" rel="noopener" aria-label="فيسبوك Oneway">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 8.6h2.2V5.7h-2.4c-2.2 0-3.6 1.4-3.6 3.7v1.9H8.6v3h2.2v6h3.1v-6h2.3l.4-3h-2.7V9.7c0-.7.3-1.1.7-1.1z"/></svg>
+          <span>فيسبوك</span>
+        </a>
+        <a class="foot__link" href="https://whatsapp.com/channel/0029Vb6nywLdQeWa3Yz0B0r" data-site="whatsapp" target="_blank" rel="noopener" aria-label="واتساب Oneway">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.1 11.8a8.1 8.1 0 0 1-12 7.2l-4.2 1.3 1.3-4.1a8.1 8.1 0 1 1 14.9-4.4z"/><path d="M8.7 8.3c.2-.5.4-.5.7-.5h.5c.2 0 .4 0 .5.4l.6 1.3c.1.2 0 .4-.1.5l-.4.5c-.1.1-.2.3-.1.5.3.6 1.5 1.8 2.2 2.1.2.1.3.1.5-.1l.5-.5c.1-.2.3-.2.5-.1l1.3.6c.2.1.3.2.3.4 0 .5-.2 1.1-.6 1.4-.4.3-.9.5-1.6.5-1.1-.1-2.7-1-3.8-2s-1.7-2.3-1.8-3.2c0-.6.1-1.1.4-1.6z"/></svg>
+          <span>واتساب</span>
+        </a>
+        <button class="foot__link foot__link--share" id="shareBtn" type="button" aria-label="شارك الموقع">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.2" cy="12" r="2.3"/><circle cx="17.4" cy="7.4" r="2.3"/><circle cx="17.4" cy="16.6" r="2.3"/><path d="M8.3 10.9 15.4 8.5M8.3 13.1 15.4 15.5"/></svg>
+          <span>شارك</span>
+        </button>
+        <span class="foot__toast" id="shareToast" hidden>تم نسخ اللينك</span>
+      </div>
+      <p class="foot__line">كل قطعة وراها فكرة، وكل تصميم معمول عشان يبقى مختلف.<br>
+إنت مش بتشتري قطعة وخلاص… إنت بتختار ستايل معمول بروح One Way 🇪🇬🖤</p>
+    </footer>
+
+  </main>
+
+<div class="install" id="installBar" hidden>
+  <div class="install__text">
+    <strong>ثبّت Oneway على شاشتك</strong>
+    <span id="installHint">يفتح زي التطبيق، وأسرع في كل مرة.</span>
+  </div>
+  <button class="install__btn" id="installBtn" type="button">ثبّت</button>
+  <button class="install__close" id="installClose" type="button" aria-label="اقفل">×</button>
+</div>
+
+<div class="update" id="updateBar" hidden>
+  <span class="update__text">فيه تحديث جديد</span>
+  <button class="update__btn" id="updateBtn" type="button">تحديث</button>
+  <button class="update__close" id="updateClose" type="button" aria-label="اقفل">×</button>
+</div>
+
+<nav class="tabbar" aria-label="تنقل">
+  <a class="tab" href="#/" data-tab="home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 10.6 12 4.2l7.8 6.4V20H4.2z"/><path d="M9.8 20v-5.2h4.4V20"/></svg>
+    <span>الرئيسية</span>
+  </a>
+  <a class="tab" href="#/cats" data-tab="hoodies">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 5.6 4.6 7.6l1.8 3.5 1.5-1.1V20h8.2V10l1.5 1.1 1.8-3.5-3-2"/><path d="M8.1 5.4c.2-1.9 1.8-2.9 3.9-2.9s3.7 1 3.9 2.9"/></svg>
+    <span>الأقسام</span>
+  </a>
+  <a class="tab" href="#pants" data-tab="pants" id="tabPants" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.6h8l.8 15.4h-3.4L12 12.4l-1.4 7.6H7.2z"/></svg>
+    <span>بناطيل</span>
+  </a>
+  <a class="tab" href="#/cart" data-tab="cart">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 8.4h14.8l-1 11.2H5.6z"/><path d="M8.8 8.4V7a3.2 3.2 0 0 1 6.4 0v1.4"/></svg>
+    <span>السلة</span>
+    <span class="tab__count" id="tabCount" hidden>0</span>
+  </a>
+  <a class="tab" href="#/chat" data-tab="chat">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 6.4h15.6v9.4H12l-4.6 3.6v-3.6H4.2z"/></svg>
+    <span>دردشة</span>
+  </a>
+  <a class="tab" href="#/track" data-tab="track">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 7.9 12 3.6l8.1 4.3v8.2L12 20.4l-8.1-4.3z"/><path d="M3.9 7.9 12 12.2l8.1-4.3"/><path d="M12 12.2v8.2"/></svg>
+    <span>حالة الطلب</span>
+  </a>
+</nav>
+
+<script src="assets/js/app.js?v=56" defer></script>
+
+<script>
+/* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
+(function () {
+  var EP = "https://script.google.com/macros/s/AKfycby3gy3cVFfct_HwLLH_vYgYToDPNAhTHCwUzqXE-9rAmAJ_J9FXpiZk0be7sk_bmfgHBw/exec";
+  var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
+  var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
+  function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
+  function shipOf(t) { var m = t.match(/الشحن[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
+  function get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  function bar(html) {
+    var el = document.getElementById("orderBar");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "orderBar";
+      el.style.cssText = "position:fixed;left:0;right:0;bottom:64px;z-index:99;margin:8px;padding:12px 14px;border-radius:14px;background:#fff4f2;border:1px solid #e4b8ae;color:#3a2a24;font:15px/1.5 system-ui,sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.12)";
+      document.body.appendChild(el);
+    }
+    el.innerHTML = html;
+    el.hidden = false;
+    return el;
+  }
+  function hideBar() { var el = document.getElementById("orderBar"); if (el) el.hidden = true; }
+
+  function send(p) {
+    var q = {
+      action: "order", name: p.name || "", phone: p.phone || "", gov: p.gov || "",
+      address: p.address || "", pay: p.pay || "", note: p.note || "",
+      ship: p.ship || 0, total: p.total || 0,
+      items: JSON.stringify((p.items || []).map(function (i) { return { n: i.n, q: i.q }; }))
+    };
+    var qs = Object.keys(q).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(q[k]); }).join("&");
+    return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow" })
+      .then(function (r) { if (!r.ok) throw new Error("http"); return r.text(); })
+      .then(function (t) { var j = JSON.parse(t); if (!j || j.ok !== true) throw new Error("bad"); return j; });
+  }
+
+  function done(p, j) {
+    del(PK); del(CK); del(OK);
+    set(LK, { no: (j && j.no) || "", phone: p.phone || "", total: p.total || 0, t: new Date().toISOString() });
+    hideBar();
+    var box = document.getElementById("cartBox");
+    var msg = '<div class="cartpage__done"><b>تم استلام طلبك ✓</b>' +
+      ((j && j.no) ? '<p>رقم الطلب: <b dir="ltr">' + j.no + '</b></p>' : '') +
+      '<p>هنكلمك على ' + (p.phone || "رقمك") + ' لتأكيد التوصيل.</p></div>';
+    if (box) box.innerHTML = msg;
+    var l = document.getElementById("cartLines");
+    if (l) l.innerHTML = "";
+    var t = document.getElementById("tabCount");
+    if (t) { t.hidden = true; t.textContent = "0"; }
+    setTimeout(function () { location.hash = "#/track"; }, 400);
+  }
+
+  function fail(p, wa, second) {
+    set(PK, p);
+    if (second && wa) {
+      bar('لسه مش قادرين نبعت الطلب. طلبك محفوظ على جهازك.<br><a href="' + wa + '" target="_blank" rel="noopener" style="color:#8a2b1e;font-weight:700">حصلت مشكلة، ابعتلنا على واتساب</a>');
+    } else {
+      bar('مقدرناش نبعت الطلب — طلبك محفوظ على جهازك.<br><b id="orderRetry" style="cursor:pointer;color:#8a2b1e;text-decoration:underline">حاول تاني</b>');
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t && t.id === "orderRetry") {
+      var p0 = get(PK);
+      if (!p0) { hideBar(); return; }
+      t.textContent = "بنبعت...";
+      send(p0).then(function (j) { done(p0, j); }).catch(function () { fail(p0, p0.wa, true); });
+      return;
+    }
+    var a = t && t.closest ? t.closest("#cartOrder") : null;
+    if (!a) return;
+    e.preventDefault();
+    if (a.getAttribute("data-busy") === "1") return;
+    a.setAttribute("data-busy", "1");
+    var href = a.getAttribute("href") || "";
+    var label = a.querySelector("span");
+    if (label) label.textContent = "بنبعت الطلب...";
+    var txt = "";
+    try { txt = decodeURIComponent((href.split("text=")[1] || "").replace(/\+/g, " ")); } catch (err) {}
+    var cart = get(CK) || [], co = get(OK) || {};
+    var payload = {
+      name: co.name || "", phone: co.phone || "", gov: co.gov || "",
+      address: co.address || "", pay: co.prepay ? "دفعت مقدمًا" : "عند الاستلام",
+      note: co.note || "", ship: shipOf(txt), total: totalOf(txt), wa: href,
+      items: (cart || []).map(function (l) { return { n: l.name + " - " + l.colour + " - " + l.size, q: l.qty }; })
+    };
+    send(payload).then(function (j) { done(payload, j); }).catch(function () {
+      a.setAttribute("data-busy", "0");
+      if (label) label.textContent = "إتمام الطلب";
+      fail(payload, href, false);
+    });
+  }, true);
+
+  var pend = get(PK);
+  if (pend) bar('عندك طلب لسه مبعتش — طلبك محفوظ على جهازك.<br><b id="orderRetry" style="cursor:pointer;color:#8a2b1e;text-decoration:underline">حاول تاني</b>');
+  }
+})();
+</script>
+
+<script>
+/* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
+(function () {
+  var EP = "https://script.google.com/macros/s/AKfycby3gy3cVFfct_HwLLH_vYgYToDPNAhTHCwUzqXE-9rAmAJ_J9FXpiZk0be7sk_bmfgHBw/exec";
+  var view = document.getElementById("view-track");
+  if (!view) return;
+  var savedOut = document.getElementById("trackSavedOut");
+  var savedHead = document.getElementById("trackSavedHead");
+  var cbN = 0;
+  var STEPS = ["اتسجل", "بيتجهز", "اتشحن", "اتسلم"];
+
+  function api(params) {
+    var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    var ctl = window.AbortController ? new AbortController() : null;
+    var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+    return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { clearTimeout(tm); return JSON.parse(t); });
+  }
+
+  function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+
+  function stepsHtml(st) {
+    if (st === "اتلغى") return '<div class="tord__steps"><div class="tord__step is-off"><span></span>الطلب اتلغى</div></div>';
+    var idx = STEPS.indexOf(st);
+    if (idx < 0) idx = 0;
+    return '<div class="tord__steps">' + STEPS.map(function (s, i) {
+      return '<div class="tord__step' + (i <= idx ? " is-on" : "") + '"><span></span>' + s + '</div>';
+    }).join("") + "</div>";
+  }
+
+  function cardsHtml(orders) {
+    return orders.map(function (o) {
+      var items = (o.items || []).map(function (i) { return esc(i.n) + " × " + i.q; }).join(" ، ");
+      return '<div class="tord">' +
+        '<div class="tord__top"><div><div class="tord__no" dir="ltr">' + esc(o.no) + '</div>' +
+        '<div class="tord__date">' + esc(o.t) + '</div></div>' +
+        '<span class="tord__st" data-st="' + esc(o.st) + '">' + esc(o.st) + '</span></div>' +
+        stepsHtml(o.st) +
+        (items ? '<div class="tord__items">' + items + '</div>' : "") +
+        '<div class="tord__total">الإجمالي: ' + esc(o.total) + ' ج.م</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  var LAST = "oneway-last-order-v1";
+  var savedDone = false;
+
+  function savedOrder() {
+    try { return JSON.parse(localStorage.getItem(LAST) || "null"); } catch (e) { return null; }
+  }
+
+  function emptyState() {
+    savedHead.hidden = true;
+    savedOut.innerHTML = '<div class="track__empty">' +
+      '<p>لسه معملتش طلب.</p>' +
+      '<a class="btn btn--solid track__cta" href="#/cats">اتفرج على الموديلات</a>' +
+    '</div>';
+  }
+
+  function loadSaved() {
+    var sv = savedOrder();
+    if (!sv || !sv.no) { emptyState(); return; }
+    savedHead.hidden = false;
+    savedOut.innerHTML = '<p class="track__msg">بنجيب حالة طلبك…</p>';
+    api({ action: "track", order: sv.no }).then(function (d) {
+      if (!d || d.ok !== true) throw new Error("bad");
+      var list = d.orders || [];
+      if (!list.length) {
+        savedOut.innerHTML = '<p class="track__msg">مش لاقيين طلبك في السجلات. كلمنا على واتساب وهنساعدك.</p>';
+        return;
+      }
+      savedOut.innerHTML = cardsHtml(list);
+    }).catch(function () {
+      savedOut.innerHTML = '<p class="track__msg">مش قادر أوصل للسيرفر. دوس «تحديث».</p>';
+    });
+  }
+
+  function sync() {
+    var on = (location.hash || "") === "#/track";
+    if (on) {
+      Array.prototype.forEach.call(document.querySelectorAll(".view"), function (v) { v.hidden = v.id !== "view-track"; });
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+        t.classList.toggle("is-active", t.getAttribute("data-tab") === "track");
+      });
+      loadSaved();
+      window.scrollTo(0, 0);
+    } else {
+      view.hidden = true;
+    }
+  }
+
+  document.getElementById("trackRefresh").addEventListener("click", function () { loadSaved(); });
+  window.addEventListener("hashchange", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
+  window.addEventListener("pageshow", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
+  window.addEventListener("load", function () { setTimeout(sync, 60); });
+  [0, 60, 200, 500, 1200, 2500].forEach(function (d) { setTimeout(sync, d); });
+})();
+</script>
+
+<script>
+/* Oneway: دردشة — العميل يبعت رسالة ويرد عليه المحل، مربوطة برقم تليفونه */
+(function () {
+  var EP = "https://script.google.com/macros/s/AKfycby3gy3cVFfct_HwLLH_vYgYToDPNAhTHCwUzqXE-9rAmAJ_J9FXpiZk0be7sk_bmfgHBw/exec";
+  var view = document.getElementById("view-chat");
+  if (!view) return;
+  var thread = document.getElementById("chatThread");
+  var form = document.getElementById("chatForm");
+  var nameI = document.getElementById("chatName");
+  var phoneI = document.getElementById("chatPhone");
+  var textI = document.getElementById("chatText");
+  var note = document.getElementById("chatNote");
+  var ask = document.getElementById("chatAsk");
+  var KP = "oneway-chat-phone-v1", KN = "oneway-chat-name-v1", LK = "oneway-last-order-v1";
+  var started = false;
+
+  function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+
+  function api(params) {
+    var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow" })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { return JSON.parse(t); });
+  }
+
+  function savedPhone() {
+    var p = get(KP);
+    if (p) return p;
+    try { var l = JSON.parse(get(LK) || "null"); if (l && l.phone) return l.phone; } catch (e) {}
+    return "";
+  }
+
+  function render(list) {
+    if (!list || !list.length) {
+      thread.innerHTML = '<p class="chat__empty">ابعت أول رسالة وهنرد عليك في أقرب وقت.</p>';
+      return;
+    }
+    thread.innerHTML = list.map(function (m) {
+      var mine = m.from === "عميل";
+      return '<div class="chat__b ' + (mine ? "chat__b--me" : "chat__b--them") + '">' + esc(m.x) +
+        '<span class="chat__b--time">' + esc(m.t) + '</span></div>';
+    }).join("");
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  function load() {
+    var ph = savedPhone();
+    if (!ph) { render([]); return; }
+    api({ action: "thread", phone: ph }).then(function (d) {
+      render(d && d.ok ? d.messages : []);
+    }).catch(function () { render([]); });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var nm = nameI.value.trim(), ph = phoneI.value.replace(/[^0-9]/g, ""), tx = textI.value.trim();
+    if (!ph || ph.length < 9) { note.hidden = false; note.textContent = "اكتب رقم تليفونك صح."; return; }
+    if (!tx) { note.hidden = false; note.textContent = "اكتب رسالتك الأول."; return; }
+    note.hidden = false; note.textContent = "بنبعت…";
+    set(KP, ph); if (nm) set(KN, nm);
+    api({ action: "message", name: nm, phone: ph, text: tx }).then(function (d) {
+      if (!d || d.ok !== true) throw new Error("bad");
+      textI.value = "";
+      note.textContent = "وصلتنا رسالتك ✓";
+      setTimeout(function () { note.hidden = true; }, 2500);
+      load();
+    }).catch(function () {
+      note.textContent = "مش قادر أبعت دلوقتي. جرب تاني.";
+    });
+  });
+
+  function sync() {
+    var on = (location.hash || "") === "#/chat";
+    if (!on) { view.hidden = true; return; }
+    Array.prototype.forEach.call(document.querySelectorAll(".view"), function (v) { v.hidden = v.id !== "view-chat"; });
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+      t.classList.toggle("is-active", t.getAttribute("data-tab") === "chat");
+    });
+    if (!started) {
+      started = true;
+      nameI.value = get(KN);
+      phoneI.value = savedPhone();
+      if (savedPhone()) { ask.hidden = true; }
+      load();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  window.addEventListener("hashchange", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
+  window.addEventListener("pageshow", function () { setTimeout(sync, 0); });
+  [0, 60, 200, 500, 1200, 2500].forEach(function (d) { setTimeout(sync, d); });
+})();
+</script>
+
+<script>
+/* Oneway: تحديث تلقائي — أول ما نسخة جديدة تاخد السيطرة، الصفحة بتتحدث لوحدها مرة واحدة */
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    location.reload();
+  });
+  if (navigator.serviceWorker.getRegistration) {
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) return;
+      try { reg.update(); } catch (e) {}
+      setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
+    }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
+<meta name="application-name" content="ONEWAY">
+<link rel="icon" href="assets/img/icon-192.png?v=52" sizes="192x192" type="image/png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/css/style.css?v=55">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ClothingStore",
+  "name": "Oneway",
+  "alternateName": "ون واي",
+  "url": "https://oneway-shop.github.io/",
+  "image": "https://oneway-shop.github.io/assets/img/og.jpg",
+  "logo": "https://oneway-shop.github.io/assets/img/icon-512.png",
+  "description": "هوديز وسويت شيرتات من Oneway بمقاسات M · L · XL · XXL، ولو عندك تصميم معين ابعتهولنا على واتساب، والدفع عند الاستلام داخل مصر.",
+  "currenciesAccepted": "EGP",
+  "paymentAccepted": "الدفع عند الاستلام",
+  "areaServed": { "@type": "Country", "name": "مصر" },
+  "address": { "@type": "PostalAddress", "addressCountry": "EG", "addressRegion": "الغربية" }
+}
+</script>
+<style>
+.track__saved { margin-bottom: 12px; }
+.track__savedhead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 4px 8px; }
+.track__savedhead span { font-size:13.5px; font-weight:700; color:var(--burgundy); }
+.track__empty { background:var(--card); border-radius:22px; padding:26px 18px; text-align:center; }
+.track__empty p { font-size:15px; color:var(--muted); margin-bottom:16px; }
+.track__cta { max-width:280px; margin:0 auto; }
+.track__refresh { border:1.5px solid rgba(91,18,32,.3); background:transparent; color:var(--burgundy); border-radius:999px; padding:6px 14px; font-family:inherit; font-size:12.5px; font-weight:700; }
 .chat__thread { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
 .chat__b { max-width:82%; padding:10px 13px; border-radius:16px; font-size:14px; line-height:1.55; }
 .chat__b--me { align-self:flex-start; background:var(--burgundy); color:#fff; border-bottom-left-radius:5px; }
