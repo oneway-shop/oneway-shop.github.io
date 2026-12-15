@@ -331,7 +331,7 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=76" defer></script>
+<script src="assets/js/app.js?v=75" defer></script>
 
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
@@ -448,7 +448,6 @@
   var STEPS = ["اتسجل", "بيتجهز", "اتشحن", "اتسلم"];
 
   function api(params) {
-    if (params && params.phone && !params.tok) params.tok = tok();
     var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
     var ctl = window.AbortController ? new AbortController() : null;
     var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
