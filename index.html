@@ -331,7 +331,7 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=74" defer></script>
+<script src="assets/js/app.js?v=75" defer></script>
 
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
@@ -848,6 +848,38 @@
       setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
     }).catch(function () {});
   }
+})();
+</script>
+<div id="updBar" hidden style="position:fixed;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;background:#5B1220;color:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 10px 26px -16px rgba(0,0,0,.6);font-size:13.5px">
+  <span style="flex:1">فيه تحديث جديد للموقع</span>
+  <button id="updBtn" type="button" style="border:0;border-radius:999px;background:#f7f1ea;color:#5B1220;font-family:inherit;font-weight:800;font-size:13px;padding:8px 16px">تحديث</button>
+  <button id="updX" type="button" aria-label="إغلاق" style="border:0;background:transparent;color:#fff;font-size:18px;line-height:1;padding:2px 4px">×</button>
+</div>
+<script>
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  var bar = document.getElementById("updBar"), btn = document.getElementById("updBtn"), x = document.getElementById("updX");
+  var waiting = null;
+  function offer(w) { if (!w) return; waiting = w; if (bar) bar.hidden = false; }
+  if (x) x.addEventListener("click", function () { bar.hidden = true; });
+  if (btn) btn.addEventListener("click", function () {
+    if (waiting) waiting.postMessage({ type: "SKIP_WAITING" });
+    setTimeout(function () { location.reload(); }, 400);
+  });
+  navigator.serviceWorker.register("sw.js").then(function (reg) {
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener("updatefound", function () {
+      var nw = reg.installing;
+      if (!nw) return;
+      nw.addEventListener("statechange", function () {
+        if (nw.state === "installed" && navigator.serviceWorker.controller) offer(nw);
+      });
+    });
+    setInterval(function () { reg.update().catch(function () {}); }, 60000);
+  }).catch(function () {});
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (document.getElementById("updBar") && !document.getElementById("updBar").hidden) location.reload();
+  });
 })();
 </script>
 </body>
