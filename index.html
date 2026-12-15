@@ -457,9 +457,10 @@
 
   goEl.addEventListener("click", search);
   qEl.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); search(); } });
-  window.addEventListener("hashchange", function () { setTimeout(sync, 0); });
-  window.addEventListener("pageshow", function () { setTimeout(sync, 0); });
-  setTimeout(sync, 0);
+  window.addEventListener("hashchange", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
+  window.addEventListener("pageshow", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
+  window.addEventListener("load", function () { setTimeout(sync, 60); });
+  [0, 60, 200, 500, 1200].forEach(function (d) { setTimeout(sync, d); });
 })();
 </script>
 </body>
