@@ -849,26 +849,7 @@
 })();
 </script>
 
-<script>
-/* Oneway: تحديث تلقائي — أول ما نسخة جديدة تاخد السيطرة، الصفحة بتتحدث لوحدها مرة واحدة */
-(function () {
-  if (!("serviceWorker" in navigator)) return;
-  var hadController = !!navigator.serviceWorker.controller;
-  var reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", function () {
-    if (!hadController || reloaded) return;
-    reloaded = true;
-    location.reload();
-  });
-  if (navigator.serviceWorker.getRegistration) {
-    navigator.serviceWorker.getRegistration().then(function (reg) {
-      if (!reg) return;
-      try { reg.update(); } catch (e) {}
-      setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
-    }).catch(function () {});
-  }
-})();
-</script>
+<!-- update handling below -->
 <div id="updBar" hidden style="position:fixed;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;background:#5B1220;color:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 10px 26px -16px rgba(0,0,0,.6);font-size:13.5px">
   <span style="flex:1">فيه تحديث جديد للموقع</span>
   <button id="updBtn" type="button" style="border:0;border-radius:999px;background:#f7f1ea;color:#5B1220;font-family:inherit;font-weight:800;font-size:13px;padding:8px 16px">تحديث</button>
@@ -878,27 +859,32 @@
 (function () {
   if (!("serviceWorker" in navigator)) return;
   var bar = document.getElementById("updBar"), btn = document.getElementById("updBtn"), x = document.getElementById("updX");
-  var waiting = null;
-  function offer(w) { if (!w) return; waiting = w; if (bar) bar.hidden = false; }
-  if (x) x.addEventListener("click", function () { bar.hidden = true; });
+  var waiting = null, hadController = !!navigator.serviceWorker.controller;
+  function showBar(w) { waiting = w || null; if (bar) bar.hidden = false; }
+  function hideBar() { waiting = null; if (bar) bar.hidden = true; }
+  if (x) x.addEventListener("click", function () { hideBar(); });
   if (btn) btn.addEventListener("click", function () {
     if (waiting) waiting.postMessage({ type: "SKIP_WAITING" });
-    setTimeout(function () { location.reload(); }, 400);
+    setTimeout(function () { location.reload(); }, 300);
+  });
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!hadController) { hadController = true; return; }
+    showBar(null);
   });
   navigator.serviceWorker.register("sw.js").then(function (reg) {
-    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    if (reg.waiting && navigator.serviceWorker.controller) showBar(reg.waiting);
     reg.addEventListener("updatefound", function () {
       var nw = reg.installing;
       if (!nw) return;
       nw.addEventListener("statechange", function () {
-        if (nw.state === "installed" && navigator.serviceWorker.controller) offer(nw);
+        if (nw.state === "installed" && navigator.serviceWorker.controller) showBar(reg.waiting || nw);
       });
     });
-    setInterval(function () { reg.update().catch(function () {}); }, 60000);
+    setInterval(function () {
+      reg.update().catch(function () {});
+      if (bar && !bar.hidden && !waiting && !reg.waiting) hideBar();
+    }, 60000);
   }).catch(function () {});
-  navigator.serviceWorker.addEventListener("controllerchange", function () {
-    if (document.getElementById("updBar") && !document.getElementById("updBar").hidden) location.reload();
-  });
 })();
 </script>
 </body>
