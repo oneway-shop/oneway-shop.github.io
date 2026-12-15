@@ -464,5 +464,26 @@
   [0, 60, 200, 500, 1200, 2500].forEach(function (d) { setTimeout(sync, d); });
 })();
 </script>
+
+<script>
+/* Oneway: تحديث تلقائي — أول ما نسخة جديدة تاخد السيطرة، الصفحة بتتحدث لوحدها مرة واحدة */
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    location.reload();
+  });
+  if (navigator.serviceWorker.getRegistration) {
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) return;
+      try { reg.update(); } catch (e) {}
+      setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
+    }).catch(function () {});
+  }
+})();
+</script>
 </body>
 </html>
