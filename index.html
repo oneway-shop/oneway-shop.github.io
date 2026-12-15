@@ -1184,6 +1184,15 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '</select>';
   }
 
+  function tplGate() {
+    return '<div class="acct__intro"><p>ادخل على حسابك، أو اعمل حساب جديد في دقيقة.</p></div>' +
+      '<div class="acct__form">' +
+        '<button class="btn btn--solid acct__btn" type="button" id="gateLogin">عندي حساب</button>' +
+        '<button class="btn btn--ghost acct__btn" type="button" id="gateSignup">حساب جديد</button>' +
+        '<p class="acct__note">بياناتك وعناوينك بتتحفظ في حسابك، وبتتكتب لوحدها في صفحة الطلب.</p>' +
+      '</div>';
+  }
+
   function tplSignup(a) {
     a = a || {};
     return '<div class="acct__intro"><p>سجّل بياناتك مرة واحدة، وكل طلب بعد كده بيتكتب لوحده في صفحة الطلب.</p></div>' +
@@ -1519,7 +1528,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '<button class="btn btn--ghost acct__btn" type="button" data-go="profile" style="margin-top:14px">رجوع لحسابك</button>';
   }
 
-  var TITLES = { signup: "حسابك", code: "تأكيد الإيميل", login: "تسجيل الدخول", profile: "حسابك", personal: "البيانات الشخصية", address: "العناوين", notifications: "الإشعارات", settings: "الإعدادات", feedback: "شاركنا رأيك", terms: "الشروط والأحكام", thanks: "شكراً" };
+  var TITLES = { gate: "حسابك", signup: "حسابك", code: "تأكيد الإيميل", login: "تسجيل الدخول", profile: "حسابك", personal: "البيانات الشخصية", address: "العناوين", notifications: "الإشعارات", settings: "الإعدادات", feedback: "شاركنا رأيك", terms: "الشروط والأحكام", thanks: "شكراً" };
 
   /* a small eye inside each password field: tap shows the letters, tap again hides them */
   function wireEyes() {
@@ -1552,12 +1561,13 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   function render() {
     var a = get();
     var p = page;
-    if (!a && p !== "terms" && p !== "login" && p !== "code") p = "signup";
+    if (!a && p !== "terms" && p !== "login" && p !== "code" && p !== "signup") p = "gate";
     if (a && (p === "" || p === "signup")) p = "profile";
     if (titleEl) titleEl.textContent = TITLES[p] || "حسابك";
-    if (backEl) backEl.hidden = (p === "signup" || p === "profile" || p === "login");
+    if (backEl) backEl.hidden = (p === "gate" || p === "signup" || p === "profile" || p === "login");
 
-    if (p === "signup") body.innerHTML = tplSignup(a || {});
+    if (p === "gate") body.innerHTML = tplGate();
+    else if (p === "signup") body.innerHTML = tplSignup(a || {});
     else if (p === "login") body.innerHTML = tplLogin(a || {});
     else if (p === "profile") body.innerHTML = tplProfile(a);
     else if (p === "personal") body.innerHTML = tplEdit(a, "personal");
@@ -1786,6 +1796,8 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     var goBtn = t.closest("[data-go]");
     if (goBtn) { go(goBtn.getAttribute("data-go")); return; }
 
+    if (t.closest("#gateLogin")) { go("login"); return; }
+    if (t.closest("#gateSignup")) { go("signup"); return; }
     if (t.closest("#acctToLogin")) { go("login"); return; }
     if (t.closest("#acctToSignup")) { go("signup"); return; }
     if (t.closest("#acctLogin")) {
