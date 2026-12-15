@@ -1266,6 +1266,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 
   function tplChemail(a) {
     a = a || {};
+    if (vchstep !== 2 && !(a.email || "")) vchstep = 2;   /* no address on the account: nothing to verify first */
     if (vchstep !== 2) {
       return '<div class="acct__intro"><p>عشان نغيّر الإيميل، أول حاجة نتأكد إن الإيميل القديم بتاعك. هنبعت عليه كود.</p></div>' +
         '<div class="acct__form">' +
@@ -1981,7 +1982,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       return;
     }
     /* change email: verify the old address, then the new one, then write it */
-    if (t.closest("#acctChEmail")) { vmode = ""; vnewmail = ""; vcodeUsed = ""; vchstep = 1; go("chemail"); return; }
+    if (t.closest("#acctChEmail")) { var accE = get() || {}; vmode = ""; vnewmail = ""; vcodeUsed = ""; vchstep = (accE.email ? 1 : 2); go("chemail"); return; }
     if (t.closest("#acctChOld")) {
       var cob = t.closest("#acctChOld");
       if (cob.disabled) return;
