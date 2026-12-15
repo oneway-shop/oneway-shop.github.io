@@ -1118,6 +1118,13 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   var page = "";
   var stars = 0;
   var busy = false;
+  var pushErr = "";
+
+  function diagLine() {
+    var p = "unknown";
+    try { p = (window.Notification && Notification.permission) || "unknown"; } catch (e) { p = "unknown"; }
+    return "الحالة: " + p + " · OneSignal: " + (window.OW_PUSH ? "ready" : "not-ready") + (pushErr ? " · " + pushErr : "");
+  }
 
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
   function get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
@@ -1255,7 +1262,8 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '<button class="btn btn--solid acct__btn" type="button" id="acctPushBtn">فعّل الإشعارات</button>';
     return '<div class="acct__card"><div class="acct__who"><div><div class="acct__name">الإشعارات</div>' +
       '<div class="acct__sub" id="acctPushLine">' + esc(line) + '</div></div></div></div>' +
-      '<p class="acct__note">بنبعتلك إشعار لما حالة طلبك تتغير، ولما نوصل بالطلب.</p>' + btn;
+      '<p class="acct__note">بنبعتلك إشعار لما حالة طلبك تتغير، ولما نوصل بالطلب.</p>' + btn +
+      '<div id="acctPushDiag" style="font-size:11px;color:#8d7c76;margin-top:10px;line-height:1.7">' + esc(diagLine()) + '</div>';
   }
 
   function tplSettings(a) {
@@ -1588,16 +1596,42 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       pb.disabled = true;
       pb.textContent = "بنطلب الإذن…";
       if (pl) pl.textContent = "مستنيين موافقة المتصفح…";
-      var fired = false;
-      var fireAsk = function () { if (fired) return; fired = true; try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {} };
-      if (window.OW_PUSH) { fireAsk(); }
-      else {
-        window.OneSignalDeferred = window.OneSignalDeferred || [];
-        window.OneSignalDeferred.push(function () { fireAsk(); });
-        setTimeout(fireAsk, 1500);
+      pushErr = "";
+      var settled = false;
+      var settle = function (msg) {
+        if (settled) return;
+        settled = true;
+        if (msg && pl) pl.textContent = msg;
+        setTimeout(render, 900);
+      };
+
+      /* ask the phone itself, inside this tap, so a slow SDK cannot swallow the ask */
+      var pr = null;
+      try {
+        if (window.Notification && Notification.requestPermission) pr = Notification.requestPermission();
+      } catch (e) { pushErr = "req:" + (e && e.message ? e.message : "err"); }
+
+      if (pr && pr.then) {
+        pr.then(function (ans) {
+          if (ans === "granted") { try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {} settle("تم السماح — بنجهز الإشعارات على الجهاز…"); }
+          else if (ans === "denied") settle("الإشعارات مقفولة للموقع ده من إعدادات كروم. افتح كروم ← الإعدادات ← إعدادات المواقع ← oneway-shop.github.io ← الإشعارات ← سماح.");
+          else settle("المتصفح مردش على الطلب — دوس تاني.");
+        }).catch(function (e) {
+          pushErr = "pr:" + (e && e.message ? e.message : "err");
+          settle("المتصفح رفض يفتح الطلب — دوس تاني.");
+        });
       }
-      setTimeout(render, 2000);
-      setTimeout(render, 5000);
+      try { if (window.OW_PUSH && window.OW_askPush) window.OW_askPush(); } catch (e) { pushErr = "os:" + (e && e.message ? e.message : "err"); }
+
+      setTimeout(function () {
+        if (settled) return;
+        var p2 = "unknown";
+        try { p2 = (window.Notification && Notification.permission) || "unknown"; } catch (e) {}
+        if (p2 === "granted") { settle("تم السماح — بنجهز الإشعارات على الجهاز…"); return; }
+        if (p2 === "denied") { settle("الإشعارات مقفولة للموقع ده من إعدادات كروم. افتح كروم ← الإعدادات ← إعدادات المواقع ← oneway-shop.github.io ← الإشعارات ← سماح."); return; }
+        if (!pushErr) pushErr = "no-answer-4s";
+        settle("مفيش رد من المتصفح — دوس تاني، ولو فضل كده الإشعارات مقفولة من إعدادات كروم.");
+      }, 4000);
       return;
     }
     if (t.closest("#acctOut") || t.closest("#acctOut2")) { clear(); page = "signup"; render(); return; }
