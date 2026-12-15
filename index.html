@@ -387,7 +387,7 @@
 
   document.addEventListener("click", function (e) {
     var t = e.target;
-    if (t && t.id === "orderRetry") {
+    if (t && (t.id === "orderRetry" || t.getAttribute("data-retry") === "1")) {
       var p0 = get(PK);
       if (!p0) { hideBar(); return; }
       t.textContent = "بنبعت...";
@@ -419,7 +419,7 @@
   }, true);
 
   var pend = get(PK);
-  if (pend) bar('عندك طلب لسه مبعتش — طلبك محفوظ على جهازك.<br><b id="orderRetry" style="cursor:pointer;color:#8a2b1e;text-decoration:underline">حاول تاني</b>');
+  if (pend) bar('عندك طلب لسه مبعتش — طلبك محفوظ على جهازك.<br><b data-retry="1" style="cursor:pointer;color:#8a2b1e;text-decoration:underline">حاول تاني</b>');
   }
 })();
 </script>
