@@ -1,5 +1,5 @@
 1/* Oneway service worker — app shell + product photos, all paths relative to the site root */
-var CACHE = "oneway-v26";
+var CACHE = "oneway-v27";
 
 var SHELL = [
   "./",
@@ -45,6 +45,9 @@ self.addEventListener("activate", function (event) {
 });
 
 self.addEventListener("fetch", function (event) {
+  /* never touch the admin app: it has its own service worker and its own cache */
+  try { if (new URL(event.request.url).pathname.indexOf("/oneway-stats/") === 0) return; } catch (e) {}
+
   var req = event.request;
   if (req.method !== "GET") return;
 
