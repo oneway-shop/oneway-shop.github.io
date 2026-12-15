@@ -63,6 +63,16 @@
 .track__empty p { font-size:15px; color:var(--muted); margin-bottom:16px; }
 .track__cta { max-width:280px; margin:0 auto; }
 .track__refresh { border:1.5px solid rgba(91,18,32,.3); background:transparent; color:var(--burgundy); border-radius:999px; padding:6px 14px; font-family:inherit; font-size:12.5px; font-weight:700; }
+.chat__thread { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+.chat__b { max-width:82%; padding:10px 13px; border-radius:16px; font-size:14px; line-height:1.55; }
+.chat__b--me { align-self:flex-start; background:var(--burgundy); color:#fff; border-bottom-left-radius:5px; }
+.chat__b--them { align-self:flex-end; background:var(--card); color:var(--ink); border:1px solid var(--hairline); border-bottom-right-radius:5px; }
+.chat__b--time { display:block; font-size:10.5px; opacity:.7; margin-top:4px; }
+.chat__form { display:flex; flex-direction:column; gap:9px; }
+.chat__in { width:100%; border:1px solid var(--hairline); background:var(--card); border-radius:14px; padding:12px 14px; font-family:inherit; font-size:14px; color:var(--ink); }
+.chat__in--area { resize:vertical; min-height:74px; }
+.chat__note { font-size:13px; color:var(--muted); text-align:center; margin-top:2px; }
+.chat__empty { font-size:14px; color:var(--muted); text-align:center; padding:18px 0; }
 </style>
 </head>
 <body>
@@ -204,6 +214,25 @@
   </div>
 
 
+
+  <!-- ============ دردشة ============ -->
+  <div class="view" id="view-chat" hidden style="position:fixed;left:0;right:0;top:calc(var(--topbar-h) + env(safe-area-inset-top));bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));z-index:55;overflow:auto;background:var(--cream)">
+    <section class="cats chat">
+      <div class="cats__head">
+        <a class="back" href="#/">→ الرئيسية</a>
+        <h2 class="cats__title">دردشة</h2>
+      </div>
+      <div class="chat__thread" id="chatThread"></div>
+      <form class="chat__form" id="chatForm">
+        <input class="chat__in" id="chatName" type="text" placeholder="اسمك" autocomplete="name">
+        <input class="chat__in" id="chatPhone" type="tel" inputmode="tel" placeholder="رقم تليفونك" autocomplete="tel">
+        <textarea class="chat__in chat__in--area" id="chatText" rows="3" placeholder="اكتب رسالتك…"></textarea>
+        <button class="btn btn--solid" id="chatSend" type="submit">ابعت</button>
+        <p class="chat__note" id="chatNote" hidden></p>
+      </form>
+    </section>
+  </div>
+
   <!-- footer on every page -->
     <footer class="foot">
       <span class="foot__brand">ONEWAY</span>
@@ -270,6 +299,10 @@
     <span>السلة</span>
     <span class="tab__count" id="tabCount" hidden>0</span>
   </a>
+  <a class="tab" href="#/chat" data-tab="chat">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 6.4h15.6v9.4H12l-4.6 3.6v-3.6H4.2z"/></svg>
+    <span>دردشة</span>
+  </a>
   <a class="tab" href="#/track" data-tab="track">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 7.9 12 3.6l8.1 4.3v8.2L12 20.4l-8.1-4.3z"/><path d="M3.9 7.9 12 12.2l8.1-4.3"/><path d="M12 12.2v8.2"/></svg>
     <span>حالة الطلب</span>
@@ -281,7 +314,7 @@
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbzjB8X6ba0AlLpsa2Gp2h7WkEQUcy7TsP39oesAvlj4XhEpmcuywUkiA1UqExOBaVY3SA/exec";
+  var EP = "https://script.google.com/macros/s/AKfycby3gy3cVFfct_HwLLH_vYgYToDPNAhTHCwUzqXE-9rAmAJ_J9FXpiZk0be7sk_bmfgHBw/exec";
   var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
   var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
@@ -305,9 +338,16 @@
   function hideBar() { var el = document.getElementById("orderBar"); if (el) el.hidden = true; }
 
   function send(p) {
-    return fetch(EP, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(p) })
-      .then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
-      .then(function (j) { if (!j || j.ok !== true) throw new Error("bad"); return j; });
+    var q = {
+      action: "order", name: p.name || "", phone: p.phone || "", gov: p.gov || "",
+      address: p.address || "", pay: p.pay || "", note: p.note || "",
+      ship: p.ship || 0, total: p.total || 0,
+      items: JSON.stringify((p.items || []).map(function (i) { return { n: i.n, q: i.q }; }))
+    };
+    var qs = Object.keys(q).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(q[k]); }).join("&");
+    return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow" })
+      .then(function (r) { if (!r.ok) throw new Error("http"); return r.text(); })
+      .then(function (t) { var j = JSON.parse(t); if (!j || j.ok !== true) throw new Error("bad"); return j; });
   }
 
   function done(p, j) {
@@ -370,11 +410,6 @@
 
   var pend = get(PK);
   if (pend) bar('عندك طلب لسه مبعتش — طلبك محفوظ على جهازك.<br><b id="orderRetry" style="cursor:pointer;color:#8a2b1e;text-decoration:underline">حاول تاني</b>');
-  else {
-    var last = get(LK), cart2 = get(CK) || [];
-    if (last && last.no && (!cart2 || !cart2.length)) {
-      bar('تم استلام طلبك ✓ — رقم الطلب <b dir="ltr">' + last.no + '</b><br><span style="opacity:.75;font-size:13px">هنكلمك على ' + (last.phone || "رقمك") + ' لتأكيد التوصيل</span>');
-    }
   }
 })();
 </script>
@@ -382,7 +417,7 @@
 <script>
 /* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbzjB8X6ba0AlLpsa2Gp2h7WkEQUcy7TsP39oesAvlj4XhEpmcuywUkiA1UqExOBaVY3SA/exec";
+  var EP = "https://script.google.com/macros/s/AKfycby3gy3cVFfct_HwLLH_vYgYToDPNAhTHCwUzqXE-9rAmAJ_J9FXpiZk0be7sk_bmfgHBw/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
   var savedOut = document.getElementById("trackSavedOut");
@@ -475,6 +510,100 @@
   window.addEventListener("hashchange", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
   window.addEventListener("pageshow", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
   window.addEventListener("load", function () { setTimeout(sync, 60); });
+  [0, 60, 200, 500, 1200, 2500].forEach(function (d) { setTimeout(sync, d); });
+})();
+</script>
+
+<script>
+/* Oneway: دردشة — العميل يبعت رسالة ويرد عليه المحل، مربوطة برقم تليفونه */
+(function () {
+  var EP = "https://script.google.com/macros/s/AKfycby3gy3cVFfct_HwLLH_vYgYToDPNAhTHCwUzqXE-9rAmAJ_J9FXpiZk0be7sk_bmfgHBw/exec";
+  var view = document.getElementById("view-chat");
+  if (!view) return;
+  var thread = document.getElementById("chatThread");
+  var form = document.getElementById("chatForm");
+  var nameI = document.getElementById("chatName");
+  var phoneI = document.getElementById("chatPhone");
+  var textI = document.getElementById("chatText");
+  var note = document.getElementById("chatNote");
+  var KP = "oneway-chat-phone-v1", KN = "oneway-chat-name-v1", LK = "oneway-last-order-v1";
+  var started = false;
+
+  function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+
+  function api(params) {
+    var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow" })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { return JSON.parse(t); });
+  }
+
+  function savedPhone() {
+    var p = get(KP);
+    if (p) return p;
+    try { var l = JSON.parse(get(LK) || "null"); if (l && l.phone) return l.phone; } catch (e) {}
+    return "";
+  }
+
+  function render(list) {
+    if (!list || !list.length) {
+      thread.innerHTML = '<p class="chat__empty">ابعت أول رسالة وهنرد عليك في أقرب وقت.</p>';
+      return;
+    }
+    thread.innerHTML = list.map(function (m) {
+      var mine = m.from === "عميل";
+      return '<div class="chat__b ' + (mine ? "chat__b--me" : "chat__b--them") + '">' + esc(m.x) +
+        '<span class="chat__b--time">' + esc(m.t) + '</span></div>';
+    }).join("");
+    view.scrollTop = view.scrollHeight;
+  }
+
+  function load() {
+    var ph = savedPhone();
+    if (!ph) { render([]); return; }
+    api({ action: "thread", phone: ph }).then(function (d) {
+      render(d && d.ok ? d.messages : []);
+    }).catch(function () { render([]); });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var nm = nameI.value.trim(), ph = phoneI.value.replace(/[^0-9]/g, ""), tx = textI.value.trim();
+    if (!ph || ph.length < 9) { note.hidden = false; note.textContent = "اكتب رقم تليفونك صح."; return; }
+    if (!tx) { note.hidden = false; note.textContent = "اكتب رسالتك الأول."; return; }
+    note.hidden = false; note.textContent = "بنبعت…";
+    set(KP, ph); if (nm) set(KN, nm);
+    api({ action: "message", name: nm, phone: ph, text: tx }).then(function (d) {
+      if (!d || d.ok !== true) throw new Error("bad");
+      textI.value = "";
+      note.textContent = "وصلتنا رسالتك ✓";
+      setTimeout(function () { note.hidden = true; }, 2500);
+      load();
+    }).catch(function () {
+      note.textContent = "مش قادر أبعت دلوقتي. جرب تاني.";
+    });
+  });
+
+  function sync() {
+    var on = (location.hash || "") === "#/chat";
+    if (!on) { view.hidden = true; return; }
+    Array.prototype.forEach.call(document.querySelectorAll(".view"), function (v) { v.hidden = v.id !== "view-chat"; });
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+      t.classList.toggle("is-active", t.getAttribute("data-tab") === "chat");
+    });
+    if (!started) {
+      started = true;
+      nameI.value = get(KN);
+      phoneI.value = savedPhone();
+      load();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  window.addEventListener("hashchange", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
+  window.addEventListener("pageshow", function () { setTimeout(sync, 0); });
   [0, 60, 200, 500, 1200, 2500].forEach(function (d) { setTimeout(sync, d); });
 })();
 </script>
