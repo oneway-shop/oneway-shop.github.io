@@ -67,9 +67,6 @@
   </a>
 
   <div class="topbar__side">
-    <a class="chip chip--track" href="#/track" aria-label="تابع طلبك">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 7.9 12 3.6l8.1 4.3v8.2L12 20.4l-8.1-4.3z"/><path d="M3.9 7.9 12 12.2l8.1-4.3"/><path d="M12 12.2v8.2"/></svg>
-    </a>
     <a class="chip chip--cart" href="#/cart" aria-label="السلة">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 8.4h14.8l-1 11.2H5.6z"/><path d="M8.8 8.4V7a3.2 3.2 0 0 1 6.4 0v1.4"/></svg>
       <span class="chip__count" id="cartCount" hidden>0</span>
@@ -264,6 +261,10 @@
     <span>السلة</span>
     <span class="tab__count" id="tabCount" hidden>0</span>
   </a>
+  <a class="tab" href="#/track" data-tab="track">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 7.9 12 3.6l8.1 4.3v8.2L12 20.4l-8.1-4.3z"/><path d="M3.9 7.9 12 12.2l8.1-4.3"/><path d="M12 12.2v8.2"/></svg>
+    <span>الطلبات</span>
+  </a>
 </nav>
 
 <script src="assets/js/app.js?v=56" defer></script>
@@ -449,7 +450,9 @@
     var on = (location.hash || "") === "#/track";
     if (on) {
       Array.prototype.forEach.call(document.querySelectorAll(".view"), function (v) { v.hidden = v.id !== "view-track"; });
-      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) { t.classList.remove("is-active"); });
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+        t.classList.toggle("is-active", t.getAttribute("data-tab") === "track");
+      });
       window.scrollTo(0, 0);
     } else {
       view.hidden = true;
