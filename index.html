@@ -281,7 +281,7 @@
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbyeB8suxVi2D5rLiGr3IWInsoXjoMIsXcbSDNnAD0FvWWJRTWeQEGk1UOEZWbdBXnGBbg/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzjB8X6ba0AlLpsa2Gp2h7WkEQUcy7TsP39oesAvlj4XhEpmcuywUkiA1UqExOBaVY3SA/exec";
   var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
   var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
@@ -323,6 +323,7 @@
     if (l) l.innerHTML = "";
     var t = document.getElementById("tabCount");
     if (t) { t.hidden = true; t.textContent = "0"; }
+    setTimeout(function () { location.hash = "#/track"; }, 400);
   }
 
   function fail(p, wa, second) {
@@ -381,7 +382,7 @@
 <script>
 /* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbyeB8suxVi2D5rLiGr3IWInsoXjoMIsXcbSDNnAD0FvWWJRTWeQEGk1UOEZWbdBXnGBbg/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzjB8X6ba0AlLpsa2Gp2h7WkEQUcy7TsP39oesAvlj4XhEpmcuywUkiA1UqExOBaVY3SA/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
   var savedOut = document.getElementById("trackSavedOut");
@@ -389,18 +390,13 @@
   var cbN = 0;
   var STEPS = ["اتسجل", "بيتجهز", "اتشحن", "اتسلم"];
 
-  function jsonp(params) {
-    return new Promise(function (res, rej) {
-      var name = "owtr" + (++cbN) + "_" + Date.now();
-      var s = document.createElement("script");
-      var t = setTimeout(function () { clean(); rej(new Error("timeout")); }, 15000);
-      function clean() { clearTimeout(t); try { delete window[name]; } catch (e) { window[name] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
-      window[name] = function (d) { clean(); res(d); };
-      s.onerror = function () { clean(); rej(new Error("net")); };
-      var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
-      s.src = EP + "?" + qs + "&callback=" + name;
-      document.body.appendChild(s);
-    });
+  function api(params) {
+    var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    var ctl = window.AbortController ? new AbortController() : null;
+    var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+    return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { clearTimeout(tm); return JSON.parse(t); });
   }
 
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
@@ -448,7 +444,7 @@
     if (!sv || !sv.no) { emptyState(); return; }
     savedHead.hidden = false;
     savedOut.innerHTML = '<p class="track__msg">بنجيب حالة طلبك…</p>';
-    jsonp({ action: "track", q: sv.no }).then(function (d) {
+    api({ action: "track", order: sv.no }).then(function (d) {
       if (!d || d.ok !== true) throw new Error("bad");
       var list = d.orders || [];
       if (!list.length) {
@@ -468,7 +464,7 @@
       Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
         t.classList.toggle("is-active", t.getAttribute("data-tab") === "track");
       });
-      if (!savedDone) { savedDone = true; loadSaved(); }
+      loadSaved();
       window.scrollTo(0, 0);
     } else {
       view.hidden = true;
