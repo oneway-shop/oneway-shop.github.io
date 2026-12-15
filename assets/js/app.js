@@ -1039,6 +1039,50 @@
     setTimeout(function () { location.hash = "#/track"; }, 1200);
   }
 
+  var PENDING_KEY = "oneway-pending-order-v1";
+
+  function pendingOrder() {
+    try { return JSON.parse(localStorage.getItem(PENDING_KEY) || "null"); } catch (e) { return null; }
+  }
+  function savePending(qs) { try { localStorage.setItem(PENDING_KEY, JSON.stringify({ qs: qs, t: Date.now() })); } catch (e) {} }
+  function clearPending() { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} }
+  function hidePendingBar() { var el = document.getElementById("orderBar"); if (el) el.hidden = true; }
+
+  function showPendingBar() {
+    var el = document.getElementById("orderBar");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "orderBar";
+      el.style.cssText = "position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:99;margin:8px;padding:12px 14px;border-radius:14px;background:#fff4f2;border:1px solid #e4b8ae;color:#3a2a24;font:15px/1.5 system-ui,sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.12)";
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+    el.innerHTML = 'عندك طلب لسه مبعتش — طلبك محفوظ على جهازك.<br><b id="orderRetry" style="cursor:pointer;color:#8a2b1e;text-decoration:underline">حاول تاني</b>';
+  }
+
+  /* the one and only retry path: same endpoint, same payload as the original send */
+  function retryPending() {
+    var p = pendingOrder();
+    if (!p || !p.qs) { hidePendingBar(); return; }
+    var b = document.getElementById("orderRetry");
+    if (b) b.textContent = "بنبعت...";
+    fetch(ORDER_EP + "?" + p.qs, { method: "GET", cache: "no-store", redirect: "follow" })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var d = JSON.parse(t);
+        if (!d || d.ok !== true) throw new Error("bad");
+        clearPending(); hidePendingBar(); orderDone(String(d.no || ""));
+      })
+      .catch(function () { if (b) b.textContent = "حاول تاني"; });
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("#orderRetry") : null;
+    if (!b) return;
+    e.preventDefault();
+    retryPending();
+  });
+
   function orderFail() {
     var b = document.getElementById("cartOrder");
     if (b) { b.disabled = false; var sp = b.querySelector("span"); if (sp) sp.textContent = "إتمام الطلب"; }
@@ -1078,8 +1122,8 @@
     var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
     fetch(ORDER_EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.text(); })
-      .then(function (t) { clearTimeout(tm); var d = JSON.parse(t); if (!d || d.ok !== true) throw new Error("bad"); orderDone(String(d.no || "")); })
-      .catch(function () { clearTimeout(tm); orderFail(); });
+      .then(function (t) { clearTimeout(tm); var d = JSON.parse(t); if (!d || d.ok !== true) throw new Error("bad"); clearPending(); hidePendingBar(); orderDone(String(d.no || "")); })
+      .catch(function () { clearTimeout(tm); savePending(qs); orderFail(); });
    } catch (e) { orderFail(); }
   }
 
@@ -1701,6 +1745,7 @@
 
   paintBadges();
   paintHero();
+  if (pendingOrder()) showPendingBar();
   route();
   loadProducts();
 })();
