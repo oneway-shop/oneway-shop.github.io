@@ -520,7 +520,16 @@
     if (!sv.phone) { savedHead.hidden = false; savedOut.innerHTML = '<p class="track__msg">محتاجين رقم الطلب ورقم التليفون مع بعض عشان نعرض الحالة.</p>'; return; }
     savedHead.hidden = false;
     savedOut.innerHTML = '<p class="track__msg">بنجيب حالة طلبك…</p>';
-    api({ action: "track", order: sv.no, phone: sv.phone || "" }).then(function (d) {
+    var settled = false;
+    var guard = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      savedOut.innerHTML = '<p class="track__msg">السيرفر مش بيرد دلوقتي. دوس «تحديث» وجرب تاني.</p>';
+    }, 12000);
+    function done() { settled = true; clearTimeout(guard); }
+    Promise.resolve().then(function () { return api({ action: "track", order: sv.no, phone: sv.phone || "" }); }).then(function (d) {
+      if (settled) return;
+      done();
       if (!d || d.ok !== true) throw new Error("bad");
       var list = d.orders || [];
       if (!list.length) {
@@ -529,6 +538,8 @@
       }
       savedOut.innerHTML = cardsHtml(list);
     }).catch(function () {
+      if (settled) return;
+      done();
       savedOut.innerHTML = '<p class="track__msg">مش قادر أوصل للسيرفر. دوس «تحديث».</p>';
     });
   }
