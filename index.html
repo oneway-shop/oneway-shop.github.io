@@ -219,6 +219,15 @@
         <a class="back" href="#/">→ الرئيسية</a>
         <h2 class="cats__title">حالة الطلب</h2>
       </div>
+      <div class="track__card" style="margin-bottom:12px">
+        <h3 style="font-size:15px;font-weight:800;margin:0 0 2px;color:var(--burgundy)">تابع طلبك من أي جهاز</h3>
+        <p class="track__note" style="margin:0 0 10px">اكتب رقم الطلب ورقم التليفون اللي طلبت بيهم.</p>
+        <input class="track__input" id="trackNo" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="رقم الطلب — OW-1234">
+        <input class="track__input" id="trackPhone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="التليفون — 01xxxxxxxxx">
+        <button class="btn btn--solid track__btn" id="trackGo" type="button">اعرض حالة الطلب</button>
+        <p class="track__msg" id="trackErr" hidden></p>
+        <div class="track__out" id="trackOut"></div>
+      </div>
       <div class="track__saved" id="trackSaved">
         <div class="track__savedhead" id="trackSavedHead" hidden>
           <span>آخر طلب ليك</span>
@@ -332,7 +341,7 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=80" defer></script>
+<script src="assets/js/app.js?v=82" defer></script>
 
 
 
@@ -367,7 +376,7 @@
     }).join("") + "</div>";
   }
 
-  function cardsHtml(orders) {
+  function cardsHtml(orders, allowDel) {
     return orders.map(function (o) {
       var items = (o.items || []).map(function (i) { return esc(i.n) + " × " + i.q; }).join(" ، ");
       return '<div class="tord">' +
@@ -377,7 +386,7 @@
         stepsHtml(o.st) +
         (items ? '<div class="tord__items">' + items + '</div>' : "") +
         '<div class="tord__total">الإجمالي: ' + esc(o.total) + ' ج.م</div>' +
-        ((o.st === 'اتلغى' || o.st === 'اتسلم') ? '<button type="button" data-del="' + esc(o.no) + '" style="display:block;margin:12px auto 2px;border:1px solid rgba(91,18,32,.22);background:#fff;color:#5b1220;border-radius:999px;padding:7px 16px;font-family:inherit;font-size:12.5px;font-weight:700;">حذف الطلب</button>' : '') +
+        ((allowDel !== false && (o.st === 'اتلغى' || o.st === 'اتسلم')) ? '<button type="button" data-del="' + esc(o.no) + '" style="display:block;margin:12px auto 2px;border:1px solid rgba(91,18,32,.22);background:#fff;color:#5b1220;border-radius:999px;padding:7px 16px;font-family:inherit;font-size:12.5px;font-weight:700;">حذف الطلب</button>' : '') +
       '</div>';
     }).join("");
   }
@@ -477,6 +486,56 @@
       if (settled) return;
       done();
       noteUnder("مش قادرين نحدّث الحالة دلوقتي. دوس «تحديث».");
+    });
+  }
+
+  /* ---- cross-device lookup: order number + phone, no code needed ---- */
+  var lkNo = document.getElementById("trackNo");
+  var lkPh = document.getElementById("trackPhone");
+  var lkGo = document.getElementById("trackGo");
+  var lkErr = document.getElementById("trackErr");
+  var lkOut = document.getElementById("trackOut");
+
+  function lkSay(t) {
+    if (!t) { lkErr.hidden = true; lkErr.textContent = ""; return; }
+    lkErr.hidden = false;
+    lkErr.textContent = t;
+  }
+  function lkNoNorm(v) {
+    var s = String(v || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (/^\d{1,6}$/.test(s)) s = "OW-" + (1000 + Number(s));
+    return s;
+  }
+  function lkRestore() { lkGo.disabled = false; lkGo.textContent = "اعرض حالة الطلب"; }
+
+  function lkSearch() {
+    if (!lkNo || !lkPh || !lkOut) return;
+    var no = lkNoNorm(lkNo.value);
+    var ph = String(lkPh.value || "").replace(/[^\d]/g, "");
+    lkOut.innerHTML = "";
+    if (!no) { lkSay("اكتب رقم الطلب الأول"); lkNo.focus(); return; }
+    if (!/^[A-Z0-9-]{3,}$/.test(no)) { lkSay("رقم الطلب مش صح. اكتبه زي ما وصلك، مثال OW-1234"); lkNo.focus(); return; }
+    if (ph.length < 9) { lkSay("اكتب رقم التليفون اللي طلبت بيه"); lkPh.focus(); return; }
+    lkSay("");
+    lkGo.disabled = true;
+    lkGo.textContent = "بندوّر…";
+    api({ action: "track", order: no, phone: ph }).then(function (d) {
+      if (!d || d.ok !== true) throw new Error("bad");
+      var list = d.orders || [];
+      if (!list.length) {
+        lkOut.innerHTML = '<p class="track__msg">مفيش طلب بالأرقام دي. اتأكد من رقم الطلب ورقم التليفون اللي طلبت بيهم، أو كلمنا في الرسايل وهنساعدك.</p>';
+        return;
+      }
+      lkOut.innerHTML = cardsHtml(list, false);
+    }).catch(function () {
+      lkSay("مش قادرين نجيب حالة الطلب دلوقتي. جرّب تاني بعد شوية.");
+    }).then(lkRestore, lkRestore);
+  }
+
+  if (lkGo) {
+    lkGo.addEventListener("click", lkSearch);
+    [lkNo, lkPh].forEach(function (i) {
+      i.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); lkSearch(); } });
     });
   }
 
@@ -859,13 +918,13 @@
   }).catch(function () {});
 })();
 </script>
-<!-- ===== ONEWAY: إشعارات العميل (OneSignal web push) ===== -->
+<!-- ===== ONEWAY: إشعارات العميل (OneSignal web push) — من غير أي زر ظاهر ===== -->
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
 (function () {
   var APP_ID = "1f7017af-8a70-4443-bb0d-23bf898e3a47";
   var SAFARI = "web.onesignal.auto.2f682342-7506-4d13-96c3-4fd5fa35ae95";
-  var btn = null;
+  var ASKED = "ow-push-asked-v1";
 
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function (OS) {
@@ -879,7 +938,8 @@
       });
     } catch (e) {}
     window.OW_PUSH = OS;
-    paint();
+    try { await identify(); } catch (e) {}
+    arm();
   });
 
   function normPhone(p) {
@@ -904,53 +964,60 @@
     return "ow-" + hex;
   }
 
-  function ensureBtn() {
-    var host = document.getElementById("trackSaved");
-    if (!host) return null;
-    if (!btn || !document.body.contains(btn)) {
-      btn = document.createElement("button");
-      btn.id = "owPushBtn";
-      btn.type = "button";
-      btn.style.cssText = "display:none;width:100%;margin:14px 0 4px;border:0;border-radius:999px;padding:13px 18px;font-family:inherit;font-size:15px;font-weight:800;background:#5B1220;color:#fff;box-shadow:0 6px 16px rgba(91,18,32,.18)";
-      host.appendChild(btn);
-      btn.addEventListener("click", ask);
-    }
-    return btn;
-  }
-
-  function paint() {
-    var b = ensureBtn();
-    if (!b) return;
-    if (!phoneNow()) { b.style.display = "none"; return; }
-    b.style.display = "block";
+  function asked() { try { return localStorage.getItem(ASKED) === "1"; } catch (e) { return false; } }
+  function markAsked() { try { localStorage.setItem(ASKED, "1"); } catch (e) {} }
+  function perm() {
     var OS = window.OW_PUSH;
-    if (!OS) { b.textContent = "فعّل إشعارات الطلب"; b.disabled = false; return; }
-    var p = OS.Notifications && OS.Notifications.permission;
-    if (p === true) { b.textContent = "الإشعارات مفعّلة ✓"; b.disabled = true; b.style.background = "#2f6b4f"; }
-    else if (p === false) { b.textContent = "الإشعارات مقفولة من إعدادات المتصفح"; b.disabled = true; b.style.background = "#8d7c76"; }
-    else { b.textContent = "فعّل إشعارات الطلب"; b.disabled = false; b.style.background = "#5B1220"; }
+    if (!OS || !OS.Notifications) return "unknown";
+    var p = OS.Notifications.permission;
+    if (p === true) return "granted";
+    if (p === false) return "denied";
+    return "default";
   }
 
-  function ask() {
+  /* the customer id is his phone, hashed — never the raw number */
+  async function identify() {
+    var OS = window.OW_PUSH;
     var ph = phoneNow();
-    if (!ph) return;
-    var b = ensureBtn();
-    if (b) { b.disabled = true; b.textContent = "بنفعّل…"; }
-    OneSignalDeferred.push(async function (OS) {
-      try {
-        var id = await pushKey(ph);
-        if (id) await OS.login(id);
-        await OS.Notifications.requestPermission();
-      } catch (e) {}
-      setTimeout(paint, 400);
-    });
+    if (!OS || !ph || perm() !== "granted") return;
+    try {
+      var id = await pushKey(ph);
+      if (id) await OS.login(id);
+    } catch (e) {}
   }
 
-  window.OW_paintPush = paint;
-  document.addEventListener("pageshow", function () { setTimeout(paint, 200); });
-  window.addEventListener("hashchange", function () { setTimeout(paint, 200); });
-  setTimeout(paint, 800);
-  setTimeout(paint, 2500);
+  /* one ask per visitor: the browser's own dialog, never a second nag */
+  function askOnce() {
+    if (asked()) { identify(); return; }
+    var p = perm();
+    if (p !== "default") { markAsked(); return; }
+    var OS = window.OW_PUSH;
+    if (!OS || !OS.Notifications) return;
+    markAsked();
+    (async function () {
+      try {
+        var ph = phoneNow();
+        if (ph) { var id = await pushKey(ph); if (id) await OS.login(id); }
+      } catch (e) {}
+      try { await OS.Notifications.requestPermission(); } catch (e) {}
+      try { await identify(); } catch (e) {}
+    })();
+  }
+  window.OW_askPush = askOnce;
+
+  /* the first tap, scroll or key press of the visit is the gesture that asks */
+  function arm() {
+    if (asked()) return;
+    var evs = ["pointerdown", "touchstart", "keydown", "scroll"];
+    function fire() {
+      evs.forEach(function (n) { window.removeEventListener(n, fire, true); });
+      setTimeout(askOnce, 150);
+    }
+    evs.forEach(function (n) { window.addEventListener(n, fire, { once: true, passive: true, capture: true }); });
+  }
+  setTimeout(arm, 0);
+  document.addEventListener("pageshow", function () { arm(); });
+  window.addEventListener("hashchange", function () { arm(); });
 })();
 </script>
 
