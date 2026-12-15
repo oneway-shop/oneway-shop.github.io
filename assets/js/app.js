@@ -1029,7 +1029,7 @@
     if (box) { box.hidden = false; box.textContent = "مقدرناش نبعت الطلب — اتأكد من النت وجرب تاني."; }
   }
 
-  var ORDER_EP = "https://script.google.com/macros/s/AKfycby9aCOfmmBmqaGC1FaqisPcqagukU8kiVID5a7HPegWqh8_b72VUnqqR2QKAR8XU8KMDQ/exec";
+  var ORDER_EP = "https://script.google.com/macros/s/AKfycbztvpCDUwfgdMuQZwIVeRcjtVgeGMeaSfYQ6VBJ47fEXY6m4WBauKFcxFFeBklD8BAkkw/exec";
 
   function submitOrder() {
    try {
