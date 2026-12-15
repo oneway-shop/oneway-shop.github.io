@@ -85,6 +85,9 @@
 .chat__b--them .chat__st--err { color:#b3261e; }
 .chat__retry { border:0; background:transparent; color:inherit; font-family:inherit; font-size:10.5px; font-weight:800; text-decoration:underline; padding:0 2px; cursor:pointer; }
 .chat__send[disabled] { opacity:.55; }
+.chat__photo { flex:0 0 auto; border:1px solid var(--hairline); background:#fff; border-radius:999px; width:44px; height:44px; font-size:18px; line-height:1; cursor:pointer; }
+.chat__img { display:block; max-width:100%; border-radius:12px; margin-bottom:4px; }
+.chat__del { float:left; border:0; background:transparent; color:inherit; opacity:.6; font-size:15px; line-height:1; padding:0 2px; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -242,6 +245,8 @@
         </div>
         <div class="chat__row">
           <input class="chat__in chat__in--msg" id="chatText" type="text" placeholder="اكتب رسالتك…" autocomplete="off">
+          <button class="chat__photo" id="chatPhoto" type="button" aria-label="ابعت صورة">📷</button>
+          <input type="file" id="chatFile" accept="image/*" hidden>
           <button class="chat__send" id="chatSend" type="submit">إرسال</button>
         </div>
         <p class="chat__note" id="chatNote" hidden></p>
@@ -325,12 +330,12 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=66" defer></script>
+<script src="assets/js/app.js?v=67" defer></script>
 
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbwn9xVfainn4fxjMRmVZD_z7QHGlSoyvnFn1hItcyb7XoS7pcBwmR2ToLebnQRtLOkiyg/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzzq4Yw2QwVg-DjM3QbfZ4hLL9PVN-738RqICQL_MriKRS6IRGelFPLz6-FfUks1Vm8yQ/exec";
   var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
   var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
@@ -433,7 +438,7 @@
 <script>
 /* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbwn9xVfainn4fxjMRmVZD_z7QHGlSoyvnFn1hItcyb7XoS7pcBwmR2ToLebnQRtLOkiyg/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzzq4Yw2QwVg-DjM3QbfZ4hLL9PVN-738RqICQL_MriKRS6IRGelFPLz6-FfUks1Vm8yQ/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
   var savedOut = document.getElementById("trackSavedOut");
@@ -552,7 +557,7 @@
 <script>
 /* Oneway: دردشة — إرسال فوري: الرسالة تظهر على طول، حالة صغيرة، منع التكرار، وطابور أوفلاين */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbwn9xVfainn4fxjMRmVZD_z7QHGlSoyvnFn1hItcyb7XoS7pcBwmR2ToLebnQRtLOkiyg/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzzq4Yw2QwVg-DjM3QbfZ4hLL9PVN-738RqICQL_MriKRS6IRGelFPLz6-FfUks1Vm8yQ/exec";
   var view = document.getElementById("view-chat");
   if (!view) return;
   var thread = document.getElementById("chatThread");
@@ -563,6 +568,8 @@
   var sendB = document.getElementById("chatSend");
   var note = document.getElementById("chatNote");
   var ask = document.getElementById("chatAsk");
+  var photoB = document.getElementById("chatPhoto");
+  var fileI = document.getElementById("chatFile");
   var KP = "oneway-chat-phone-v1", KN = "oneway-chat-name-v1", LK = "oneway-last-order-v1", QK = "oneway-chat-queue-v1";
   var started = false, busy = false;
   var local = [];   /* رسايل لسه مش متأكدين إن السيرفر خدها: {id,x,t,state} */
@@ -599,13 +606,18 @@
     if (m.state === "sending") st = '<span class="chat__st" data-st="sending">⏳ بتبعت…</span>';
     else if (m.state === "failed") st = '<span class="chat__st chat__st--err" data-st="failed">⚠️ مبعتتش <button type="button" class="chat__retry" data-retry-id="' + esc(m.id) + '">إعادة إرسال</button></span>';
     else if (mine) st = '<span class="chat__st" data-st="sent">✓</span>';
-    return '<div class="chat__b ' + (mine ? "chat__b--me" : "chat__b--them") + '">' + esc(m.x) +
+    var body = esc(m.x);
+    var im = String(m.x || "").match(/^\[img\]\s*(\S+)/);
+    if (im) body = '<img class="chat__img" src="' + esc(im[1]) + '" alt="صورة" loading="lazy">';
+    var del = (mine && m.row && m.state === "sent")
+      ? '<button type="button" class="chat__del" data-del-row="' + esc(m.row) + '" aria-label="امسح الرسالة">×</button>' : "";
+    return '<div class="chat__b ' + (mine ? "chat__b--me" : "chat__b--them") + '">' + body + del +
       '<span class="chat__b--time">' + esc(m.t) + '</span>' + st + '</div>';
   }
 
   function render(serverList) {
     var all = [];
-    (serverList || []).forEach(function (m) { all.push({ id: "s" + m.t + m.x, x: m.x, t: m.t, from: m.from, state: "sent" }); });
+    (serverList || []).forEach(function (m) { all.push({ id: "s" + (m.i || m.t + m.x), row: m.i, x: m.x, t: m.t, from: m.from, state: "sent" }); });
     local.forEach(function (m) { all.push(m); });
     if (!all.length) {
       thread.innerHTML = '<p class="chat__empty">ابعت أول رسالة وهنرد عليك في أقرب وقت.</p>';
@@ -682,7 +694,71 @@
     });
   });
 
+  function compressImage(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 1280, w = img.width, h = img.height;
+        if (w > max || h > max) { var r = Math.min(max / w, max / h); w = Math.round(w * r); h = Math.round(h * r); }
+        var c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL("image/jpeg", 0.75).split(",")[1]);
+      };
+      img.onerror = function () { cb(null); };
+      img.src = fr.result;
+    };
+    fr.onerror = function () { cb(null); };
+    fr.readAsDataURL(file);
+  }
+
+  function uploadImage(file) {
+    var ph = savedPhone();
+    if (!ph || ph.length < 9) { note.hidden = false; note.textContent = "اكتب رقم تليفونك الأول."; return; }
+    note.hidden = false; note.textContent = "بنجهز الصورة…";
+    compressImage(file, function (b64) {
+      if (!b64) { note.textContent = "مش قادر أقرا الصورة."; return; }
+      note.textContent = "بنرفع الصورة…";
+      fetch(EP, {
+        method: "POST", redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "imgup", phone: ph, name: get(KN), mime: "image/jpeg", data: b64 })
+      }).then(function (r) { return r.text(); }).then(function (t) { return JSON.parse(t); }).then(function (d) {
+        if (!d || d.ok !== true || !d.url) throw new Error("bad");
+        note.hidden = true; note.textContent = "";
+        var item = { id: "l" + Date.now() + Math.floor(Math.random() * 1000), x: "[img] " + d.url, t: nowTime(), from: "عميل", state: "sending" };
+        local.push(item); render(lastServer); setJ(QK, local);
+        sendItem(item, false).then(function (ok) {
+          if (!ok) { note.hidden = false; note.textContent = "الصورة اترفعت بس الرسالة مبعتتش — دوس «إعادة إرسال»."; }
+        });
+      }).catch(function () {
+        note.hidden = false; note.textContent = "مش قادر أرفع الصورة دلوقتي — جرب تاني.";
+      });
+    });
+  }
+
+  if (photoB && fileI) {
+    photoB.addEventListener("click", function () { fileI.click(); });
+    fileI.addEventListener("change", function () {
+      var f = fileI.files && fileI.files[0];
+      fileI.value = "";
+      if (f) uploadImage(f);
+    });
+  }
+
   thread.addEventListener("click", function (e) {
+    var d = e.target && e.target.closest ? e.target.closest("[data-del-row]") : null;
+    if (d) {
+      var rw = d.getAttribute("data-del-row");
+      if (!rw) return;
+      if (!window.confirm("تمسح الرسالة دي؟")) return;
+      d.disabled = true;
+      api({ action: "mdelete", phone: savedPhone(), row: rw }).then(function (res) {
+        if (res && res.ok === true) { load(); }
+        else { d.disabled = false; note.hidden = false; note.textContent = "مش قادر أمسح الرسالة دلوقتي."; }
+      }).catch(function () { d.disabled = false; note.hidden = false; note.textContent = "مش قادر أمسح الرسالة دلوقتي."; });
+      return;
+    }
     var b = e.target && e.target.closest ? e.target.closest(".chat__retry") : null;
     if (!b) return;
     var id = b.getAttribute("data-retry-id");
