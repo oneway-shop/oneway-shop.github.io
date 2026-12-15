@@ -1057,6 +1057,9 @@
     var evs = ["pointerdown", "touchstart", "keydown", "scroll"];
     function fire() {
       evs.forEach(function (n) { window.removeEventListener(n, fire, true); });
+      /* the SDK may still be loading on a first visit: keep the listeners and
+         try again on the next gesture instead of losing the ask for this visit */
+      if (!window.OW_PUSH) { arm(); return; }
       askOnce();   /* same task as the gesture, no timer */
     }
     evs.forEach(function (n) { window.addEventListener(n, fire, { once: true, passive: true, capture: true }); });
