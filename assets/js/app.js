@@ -1030,6 +1030,7 @@
   }
 
   function submitOrder() {
+   try {
     var errs = checkoutErrors();
     if (Object.keys(errs).length) {
       showFieldErrors(errs);
@@ -1060,6 +1061,7 @@
       .then(function (r) { return r.text(); })
       .then(function (t) { clearTimeout(tm); var d = JSON.parse(t); if (!d || d.ok !== true) throw new Error("bad"); orderDone(String(d.no || "")); })
       .catch(function () { clearTimeout(tm); orderFail(); });
+   } catch (e) { orderFail(); }
   }
 
   document.addEventListener("click", function (e) {
@@ -1070,7 +1072,7 @@
   });
   function syncCheckoutLink() {
     var a = $("cartOrder");
-    if (a) a.setAttribute("href", waLink() + "?text=" + encodeURIComponent(cartMessage()));
+    if (a && a.tagName === "A") a.setAttribute("href", waLink() + "?text=" + encodeURIComponent(cartMessage()));
   }
 
   function showFieldErrors(errs) {
