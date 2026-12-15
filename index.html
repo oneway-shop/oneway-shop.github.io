@@ -180,7 +180,7 @@
   <div class="view" id="view-cart" hidden></div>
 
   <!-- ============ تابع طلبك ============ -->
-  <div class="view" id="view-track" hidden>
+  <div class="view" id="view-track" hidden style="position:fixed;inset:0;z-index:70;overflow:auto;background:var(--cream);padding-top:calc(var(--topbar-h) + env(safe-area-inset-top))">
     <section class="cats track">
       <div class="cats__head">
         <a class="back" href="#/">→ الرئيسية</a>
@@ -460,12 +460,7 @@
   window.addEventListener("hashchange", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
   window.addEventListener("pageshow", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
   window.addEventListener("load", function () { setTimeout(sync, 60); });
-  [0, 60, 200, 500, 1200].forEach(function (d) { setTimeout(sync, d); });
-  /* app.js بيعمل route() تاني بعد ما بيانات الشيت توصل، فبنثبّت الصفحة */
-  var mo = new MutationObserver(function () { if ((location.hash || "") === "#/track") sync(); });
-  Array.prototype.forEach.call(document.querySelectorAll(".view"), function (v) {
-    mo.observe(v, { attributes: true, attributeFilter: ["hidden"] });
-  });
+  [0, 60, 200, 500, 1200, 2500].forEach(function (d) { setTimeout(sync, d); });
 })();
 </script>
 </body>
