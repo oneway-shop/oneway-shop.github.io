@@ -1,5 +1,5 @@
 1/* Oneway service worker — app shell + product photos, all paths relative to the site root */
-var CACHE = "oneway-v38";
+var CACHE = "oneway-v39";
 
 var SHELL = [
   "./",
