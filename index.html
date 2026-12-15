@@ -325,12 +325,12 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=64" defer></script>
+<script src="assets/js/app.js?v=65" defer></script>
 
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycby9aCOfmmBmqaGC1FaqisPcqagukU8kiVID5a7HPegWqh8_b72VUnqqR2QKAR8XU8KMDQ/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbwn9xVfainn4fxjMRmVZD_z7QHGlSoyvnFn1hItcyb7XoS7pcBwmR2ToLebnQRtLOkiyg/exec";
   var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
   var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
@@ -385,7 +385,7 @@
   function fail(p, wa, second) {
     set(PK, p);
     if (second && wa) {
-      bar('لسه مش قادرين نبعت الطلب. طلبك محفوظ على جهازك.<br><a href="' + wa + '" target="_blank" rel="noopener" style="color:#8a2b1e;font-weight:700">حصلت مشكلة، ابعتلنا على واتساب</a>');
+      bar('لسه مش قادرين نبعت الطلب. طلبك محفوظ على جهازك.<br>جرب تاني بعد شوية.');
     } else {
       bar('مقدرناش نبعت الطلب — طلبك محفوظ على جهازك.<br><b id="orderRetry" style="cursor:pointer;color:#8a2b1e;text-decoration:underline">حاول تاني</b>');
     }
@@ -433,7 +433,7 @@
 <script>
 /* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycby9aCOfmmBmqaGC1FaqisPcqagukU8kiVID5a7HPegWqh8_b72VUnqqR2QKAR8XU8KMDQ/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbwn9xVfainn4fxjMRmVZD_z7QHGlSoyvnFn1hItcyb7XoS7pcBwmR2ToLebnQRtLOkiyg/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
   var savedOut = document.getElementById("trackSavedOut");
@@ -518,7 +518,7 @@
       if (!d || d.ok !== true) throw new Error("bad");
       var list = d.orders || [];
       if (!list.length) {
-        savedOut.innerHTML = '<p class="track__msg">مش لاقيين طلبك في السجلات. كلمنا على واتساب وهنساعدك.</p>';
+        savedOut.innerHTML = '<p class="track__msg">مش لاقيين طلبك في السجلات. كلمنا في الرسايل وهنساعدك.</p>';
         return;
       }
       savedOut.innerHTML = cardsHtml(list);
@@ -552,7 +552,7 @@
 <script>
 /* Oneway: دردشة — إرسال فوري زي واتساب: الرسالة تظهر على طول، حالة صغيرة، منع التكرار، وطابور أوفلاين */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycby9aCOfmmBmqaGC1FaqisPcqagukU8kiVID5a7HPegWqh8_b72VUnqqR2QKAR8XU8KMDQ/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbwn9xVfainn4fxjMRmVZD_z7QHGlSoyvnFn1hItcyb7XoS7pcBwmR2ToLebnQRtLOkiyg/exec";
   var view = document.getElementById("view-chat");
   if (!view) return;
   var thread = document.getElementById("chatThread");
