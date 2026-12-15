@@ -173,8 +173,8 @@
 
     var wantsPrint = note || cart.some(function (l) { return l.print; });
     var asks = [];
-    if (checkout.prepay) asks.push("رقم التحويل");
-    if (wantsPrint) asks.push("تفاصيل التصميم اللي عايز تطبعه");
+    if (checkout.prepay) asks.push("صورة التحويل");
+    if (wantsPrint) asks.push("صورة التصميم اللي عايز تطبعه");
     if (asks.length) {
       msg += "\n\nمهم: الصور مش بتتبعت مع الرسالة دي. ابعت " + asks.join(" و") + " في نفس الشات بعد ما ترسل.";
     }
@@ -958,18 +958,18 @@
           '<button type="button" class="seg__btn" data-act="prepay" data-v="0">دفع عند الاستلام</button>' +
           '<button type="button" class="seg__btn" data-act="prepay" data-v="1">دفعت مقدمًا</button>' +
         '</div>' +
-        '<p class="field__hint" id="payHint" hidden>هتطلب منك تبعت رقم التحويل في الرسايل بعد الطلب.</p>' +
+        '<p class="field__hint" id="payHint" hidden>هتطلب منك تبعت صورة التحويل في الرسايل بعد الطلب.</p>' +
         '<div class="paynum" id="payNum" hidden>' +
           '<span class="paynum__label">حوّل المبلغ على الرقم ده</span>' +
           '<b class="paynum__num" dir="ltr">' + esc(siteText("transfer_number")) + '</b>' +
-          '<span class="paynum__hint">وبعد ما تحوّل، ابعتلنا رقم التحويل واسمك في الرسايل.</span>' +
+          '<span class="paynum__hint">وبعد ما تحوّل، ابعتلنا صورة التحويل في الرسايل.</span>' +
         '</div>' +
       '</div>' +
 
       '<label class="field">' +
         '<span class="field__label">ملاحظة على الطباعة <em>(اختياري)</em></span>' +
         '<textarea class="field__input" rows="2" data-field="note" placeholder="اكتب تفاصيل الطباعة اللي عايزها هنا">' + esc(checkout.note) + '</textarea>' +
-        '<span class="field__hint">لو عندك تصميم جاهز، ابعتلنا تفاصيله في الرسايل بعد ما تبعت الطلب.</span>' +
+        '<span class="field__hint">لو عندك تصميم جاهز، ابعته صورة في الرسايل بعد ما تبعت الطلب.</span>' +
       '</label>' +
 
       '<p class="cform__err" id="formErr" hidden>كمّل الاسم والتلفون والموقع قبل ما تبعت الطلب.</p>' +
