@@ -625,7 +625,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 <script>
 /* Oneway: دردشة — إرسال فوري: الرسالة تظهر على طول، حالة صغيرة، منع التكرار، وطابور أوفلاين */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbwdsx28i6uiBV5-TPp1PEek9VHl5kiqJTNH2u7IM8Ww4miuWUjI4onbWetMtV9adbmO/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzYdhVKLkNB-xIOkd38A88Q73ovtB-4TpcO-Q0niZukmsF8xlPHA7QJfCcQoJ5H-65xEg/exec";
   var view = document.getElementById("view-chat");
   if (!view) return;
   var thread = document.getElementById("chatThread");
@@ -1127,7 +1127,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 /* Oneway: تاب «حسابك» — تسجيل العميل، صفحة الحساب، التعديل، الآراء، والمساعدة */
 (function () {
   var KEY = "oneway-account-v1";
-  var EP = "https://script.google.com/macros/s/AKfycbwdsx28i6uiBV5-Tp1PEek9VHl5kiqJTNH2u7IM8Ww4miuWUjI4onbWetMtV9adbmO/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzYdhVKLkNB-xIOkd38A88Q73ovtB-4TpcO-Q0niZukmsF8xlPHA7QJfCcQoJ5H-65xEg/exec";
   var PROXY = "https://oneway-admin.pages.dev/api/store";   /* clean JSON, no redirect; 404s until it exists */
   var HELP_WA = "201145241274";
   var body = document.getElementById("acctBody");
@@ -1211,20 +1211,20 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
           '<span class="field__err" id="err-pass" hidden></span></label>' +
         '<button class="btn btn--solid acct__btn" type="button" id="acctSave">سجّل</button>' +
         '<p class="acct__note">من غير باسورد. بياناتك بتتحفظ على الجهاز ده وبتتبعت مع طلبك.</p>' +
-        '<p class="acct__note">عندك حساب قبل كده؟ <button class="acct__link" type="button" id="acctToLogin">سجّل الدخول</button></p>' +
+        '<p class="acct__note">عندك حساب قبل كده؟ <button class="acct__link" type="button" id="acctToLogin">سجّل الدخول بالإيميل</button></p>' +
       '</div>';
   }
 
   function tplLogin(a) {
     a = a || {};
-    return '<div class="acct__intro"><p>سجّل الدخول برقم التلفون وكلمة السر بتوعك.</p></div>' +
+    return '<div class="acct__intro"><p>سجّل الدخول بالإيميل وكلمة السر بتوعك. أول مرة بس هيطلب كود على الإيميل، وبعد كده بيدخلك على طول.</p></div>' +
       '<div class="acct__form">' +
-        '<label class="field"><span class="field__label">رقم التلفون</span>' +
-          '<input class="field__input" type="tel" inputmode="tel" data-a="lphone" value="' + esc(a.phone) + '" placeholder="01xxxxxxxxx" dir="ltr">' +
-          '<span class="field__err" id="err-lphone" hidden></span></label>' +
+        '<label class="field"><span class="field__label">الإيميل</span>' +
+          '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="lemail" value="' + esc(a.email) + '" placeholder="name@mail.com" dir="ltr">' +
+          '<span class="field__err" id="err-lemail" hidden></span></label>' +
         '<label class="field"><span class="field__label">كلمة السر</span>' +
           '<input class="field__input" type="password" data-a="lpass" value="" autocomplete="current-password" dir="ltr">' +
-          '<span class="field__err" id="err-lemail" hidden></span></label>' +
+          '<span class="field__err" id="err-lpass" hidden></span></label>' +
         '<button class="btn btn--solid acct__btn" type="button" id="acctLogin">دخول</button>' +
         '<p class="acct__note">لو أول مرة ليك، اقفل الصفحة دي وسجّل من الأول.</p>' +
         '<p class="acct__note"><button class="acct__link" type="button" id="acctToSignup">إنشاء حساب جديد</button></p>' +
@@ -1294,6 +1294,88 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '<button class="btn btn--solid acct__btn" type="button" id="acctSave">حفظ التعديل</button>' +
       '<p class="acct__note">لو غيّرت رقمك، الطلبات القديمة تفضل على الرقم القديم.</p>' +
     '</div>';
+  }
+
+  function tplCode() {
+    var left = Math.max(0, Math.ceil((vresendAt - Date.now()) / 1000));
+    var resend = left > 0
+      ? '<button class="acct__link" type="button" id="acctResend" disabled>ابعت الكود تاني (' + left + ')</button>'
+      : '<button class="acct__link" type="button" id="acctResend">ابعت الكود تاني</button>';
+    var head = '<div class="acct__intro"><p>بعتنالك كود على الإيميل' + (vnote ? " — " + esc(vnote) : "") + '. اكتبه هنا عشان نأكد حسابك.</p></div>';
+    if (vneedEmail) {
+      return head +
+        '<div class="acct__form">' +
+          '<label class="field"><span class="field__label">الإيميل</span>' +
+            '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="vemail" value="" placeholder="name@mail.com" dir="ltr">' +
+            '<span class="field__err" id="err-vemail" hidden></span></label>' +
+          '<button class="btn btn--solid acct__btn" type="button" id="acctCodeEmail">احفظ الإيميل وابعت الكود</button>' +
+          '<p class="acct__note">محتاجين إيميل على الحساب عشان نبعتلك الكود عليه.</p>' +
+        '</div>';
+    }
+    return head +
+      '<div class="acct__form">' +
+        '<label class="field"><span class="field__label">الكود</span>' +
+          '<input class="field__input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-a="vcode" value="" placeholder="000000" dir="ltr" style="text-align:center;letter-spacing:8px;font-size:22px">' +
+          '<span class="field__err" id="err-vcode" hidden>' + esc(vcodeErr) + '</span></label>' +
+        '<button class="btn btn--solid acct__btn" type="button" id="acctVerify">تأكيد</button>' +
+        '<p class="acct__note">' + resend + '</p>' +
+      '</div>';
+  }
+
+  function startCodeTimer() {
+    if (vcodeTimer) return;
+    vcodeTimer = setInterval(function () {
+      if (page !== "code") { clearInterval(vcodeTimer); vcodeTimer = null; return; }
+      var el = document.getElementById("acctResend");
+      if (!el) return;
+      var left = Math.max(0, Math.ceil((vresendAt - Date.now()) / 1000));
+      if (left > 0) { el.setAttribute("disabled", "disabled"); el.textContent = "ابعت الكود تاني (" + left + ")"; }
+      else { el.removeAttribute("disabled"); el.textContent = "ابعت الكود تاني"; }
+    }, 500);
+  }
+
+  /* ask the server to email a code, then show the code screen */
+  function sendCode(email) {
+    var qs = "action=sendcode&phone=" + encodeURIComponent(vphone);
+    if (email) qs += "&email=" + encodeURIComponent(email);
+    return api(qs).then(function (d) {
+      if (d && d.ok === true) {
+        vneedEmail = false;
+        vcodeErr = "";
+        vresendAt = Date.now() + 60000;
+        page = "code";
+        render();
+        startCodeTimer();
+        return true;
+      }
+      var e = (d && (d.error || d.err)) || "";
+      if (e === "cooldown") {
+        var wait = Number(d.retry);
+        vresendAt = Date.now() + (isFinite(wait) && wait > 0 ? wait : 60) * 1000;
+        page = "code";
+        render();
+        startCodeTimer();
+        return false;
+      }
+      if (e === "noemail") {
+        vneedEmail = true;
+        page = "code";
+        render();
+        return false;
+      }
+      vcodeErr = "";
+      vneedEmail = false;
+      page = "code";
+      render();
+      err("err-vcode", e === "nomatch" ? "مفيش حساب بالرقم ده — سجّل الأول." : "مش قادرين نبعت الكود دلوقتي — جرب تاني.");
+      return false;
+    }).catch(function () {
+      page = "code";
+      vneedEmail = false;
+      render();
+      err("err-vcode", "مقدرناش نبعت الكود — اتأكد من النت وجرب تاني.");
+      return false;
+    });
   }
 
   function tplNotifications() {
@@ -1368,6 +1450,9 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 
   var installEvt = null;
   var justInstalled = false;
+
+  /* the email-code screen: phone waiting for a code, the account it will unlock, and when a resend is allowed */
+  var vphone = "", vnote = "", vpending = null, vneedEmail = false, vcodeErr = "", vresendAt = 0, vcodeTimer = null;
   window.addEventListener("beforeinstallprompt", function (e) {
     try { e.preventDefault(); } catch (err) {}
     installEvt = e;
@@ -1434,7 +1519,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '<button class="btn btn--ghost acct__btn" type="button" data-go="profile" style="margin-top:14px">رجوع لحسابك</button>';
   }
 
-  var TITLES = { signup: "حسابك", login: "تسجيل الدخول", profile: "حسابك", personal: "البيانات الشخصية", address: "العناوين", notifications: "الإشعارات", settings: "الإعدادات", feedback: "شاركنا رأيك", terms: "الشروط والأحكام", thanks: "شكراً" };
+  var TITLES = { signup: "حسابك", code: "تأكيد الإيميل", login: "تسجيل الدخول", profile: "حسابك", personal: "البيانات الشخصية", address: "العناوين", notifications: "الإشعارات", settings: "الإعدادات", feedback: "شاركنا رأيك", terms: "الشروط والأحكام", thanks: "شكراً" };
 
   /* a small eye inside each password field: tap shows the letters, tap again hides them */
   function wireEyes() {
@@ -1467,7 +1552,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   function render() {
     var a = get();
     var p = page;
-    if (!a && p !== "terms" && p !== "login") p = "signup";
+    if (!a && p !== "terms" && p !== "login" && p !== "code") p = "signup";
     if (a && (p === "" || p === "signup")) p = "profile";
     if (titleEl) titleEl.textContent = TITLES[p] || "حسابك";
     if (backEl) backEl.hidden = (p === "signup" || p === "profile" || p === "login");
@@ -1481,6 +1566,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     else if (p === "settings") body.innerHTML = tplSettings(a);
     else if (p === "feedback") body.innerHTML = tplFeedback(a);
     else if (p === "terms") body.innerHTML = tplTerms();
+    else if (p === "code") body.innerHTML = tplCode();
     else if (p === "thanks") body.innerHTML = tplThanks();
     wireEyes();
     (function () {
@@ -1529,7 +1615,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       var ctl = window.AbortController ? new AbortController() : null;
       var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
       /* a fresh query string per try: Apps Script caches GET answers, and a cached failure must not stick */
-      var base = (attempts < 2) ? PROXY : EP;   /* proxy first: no redirect, so no CORS loss */
+      var base = (attempts < 1) ? EP : PROXY;   /* the endpoint first: it runs the code we need; the proxy is the fallback */
       var url = base + "?" + qs + "&_=" + Date.now() + "" + attempts;
       return fetch(url, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
         .then(function (r) { clearTimeout(tm); return r.text(); })
@@ -1633,7 +1719,13 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       busy = false;
       put({ first: d.first || first, last: d.last || last, phone: d.phone || phone, gov: d.gov || gov, addr: d.addr || addr, email: d.email || email });
       try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}   /* register the push id now that the phone is known */
-      page = (mode === "signup") ? "profile" : page;
+      if (mode === "signup") {
+        vphone = phone;
+        vpending = { first: d.first || first, last: d.last || last, phone: d.phone || phone, gov: d.gov || gov, addr: d.addr || addr, email: d.email || email };
+        vnote = "";
+        sendCode();
+        return;
+      }
       render();
     };
     var saveFailed = function (why) { busy = false; doneBtn(); err("err-first", why); };
@@ -1651,7 +1743,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       };
       /* a new password is only accepted when the current one really is his: the server checks it against the stored hash */
       if (newpass) {
-        api("action=login&phone=" + encodeURIComponent(phone) + "&pass=" + encodeURIComponent(pass)).then(function (d) {
+        api("action=login&email=" + encodeURIComponent(email) + "&pass=" + encodeURIComponent(pass)).then(function (d) {
           if (d && d.ok === true) { applyEdit(); return; }
           busy = false; doneBtn();
           err("err-pass", "كلمة السر الحالية غلط — اكتب كلمة السر اللي مسجل بيها.");
@@ -1678,7 +1770,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       if (mode !== "signup") { saveFailed(retryLine); return; }
       if (mode === "signup") { writeThroughFrame(qs); }
       var localOk = { first: first, last: last, phone: phone, gov: gov, addr: addr, email: email };
-      api("action=login&phone=" + encodeURIComponent(phone) + "&pass=" + encodeURIComponent(pass)).then(function (d2) {
+      api("action=login&email=" + encodeURIComponent(email) + "&pass=" + encodeURIComponent(pass)).then(function (d2) {
         if (d2 && d2.ok === true) { savedOk(d2); return; }
         if (mode === "signup") { savedOk(localOk); return; }   /* the write went out through the frame */
         saveFailed(retryLine);
@@ -1698,24 +1790,73 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     if (t.closest("#acctToSignup")) { go("signup"); return; }
     if (t.closest("#acctLogin")) {
       clearErrs();
-      var lp = body.querySelector('[data-a="lphone"]');
+      var lp = body.querySelector('[data-a="lemail"]');
       var le = body.querySelector('[data-a="lpass"]');
-      var pv = lp ? lp.value.trim() : "";
+      var lmail = lp ? lp.value.trim() : "";
       var ev = le ? le.value : "";
       var lb = t.closest("#acctLogin");
-      if (!phoneOk(pv) || ev.length < 6) { err("err-lphone", "اكتب رقم التلفون وكلمة السر"); return; }
+      if (!emailOk(lmail) || ev.length < 6) { err("err-lemail", "اكتب الإيميل وكلمة السر"); return; }
       lb.disabled = true; lb.textContent = "بندخل…";
-      api("action=login&phone=" + encodeURIComponent(pv) + "&pass=" + encodeURIComponent(ev))
+      api("action=login&email=" + encodeURIComponent(lmail) + "&pass=" + encodeURIComponent(ev))
         .then(function (d) {
+          if (d && d.ok === true && d.verified === false) {
+            vphone = d.phone || "";
+            vpending = { first: d.first || "", last: d.last || "", phone: d.phone || pv, gov: d.gov || "", addr: d.addr || "", email: d.email || "" };
+            vnote = "فعّل حسابك من الكود اللي على الإيميل";
+            vneedEmail = (d.noemail === true) || !(d.email || "");
+            sendCode(d.email || "");
+            return;
+          }
           if (d && d.ok === true) {
             put({ first: d.first || "", last: d.last || "", phone: d.phone || pv, gov: d.gov || "", addr: d.addr || "", email: d.email || "" });
             try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}   /* register the push id now that the phone is known */
             page = "profile"; render(); return;
           }
           lb.disabled = false; lb.textContent = "دخول";
-          err("err-lphone", "البيانات مش مطابقة. اتأكد من الرقم وكلمة السر وجرب تاني.");
+          err("err-lemail", "البيانات مش مطابقة. اتأكد من الإيميل وكلمة السر وجرب تاني.");
         })
-        .catch(function () { lb.disabled = false; lb.textContent = "دخول"; err("err-lphone", "مقدرناش ندخلك — اتأكد من النت وجرب تاني."); });
+        .catch(function () { lb.disabled = false; lb.textContent = "دخول"; err("err-lemail", "مقدرناش ندخلك — اتأكد من النت وجرب تاني."); });
+      return;
+    }
+    if (t.closest("#acctResend")) {
+      var rb = t.closest("#acctResend");
+      if (rb.disabled) return;
+      rb.disabled = true; rb.textContent = "بنبعت…";
+      sendCode();
+      return;
+    }
+    if (t.closest("#acctVerify")) {
+      var vb = t.closest("#acctVerify");
+      if (vb.disabled) return;
+      var ci = body.querySelector('[data-a="vcode"]');
+      var code = ci ? String(ci.value).replace(/[^0-9]/g, "") : "";
+      if (code.length !== 6) { err("err-vcode", "اكتب الستة أرقام اللي في الإيميل"); return; }
+      vb.disabled = true; vb.textContent = "بنتأكد…";
+      api("action=verifycode&phone=" + encodeURIComponent(vphone) + "&code=" + encodeURIComponent(code)).then(function (d) {
+        if (d && d.ok === true) {
+          var acc = vpending || {};
+          put({ first: acc.first || "", last: acc.last || "", phone: acc.phone || vphone, gov: acc.gov || "", addr: acc.addr || "", email: acc.email || "" });
+          vpending = null; vphone = ""; vnote = ""; vcodeErr = ""; vresendAt = 0; vneedEmail = false;
+          try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}
+          page = "profile"; render(); return;
+        }
+        vb.disabled = false; vb.textContent = "تأكيد";
+        var e2 = (d && (d.error || d.err)) || "";
+        vcodeErr = (e2 === "expired") ? "الكود انتهت صلاحيته، ابعت واحد تاني" : "الكود غلط";
+        err("err-vcode", vcodeErr);
+      }).catch(function () {
+        vb.disabled = false; vb.textContent = "تأكيد";
+        err("err-vcode", "مقدرناش نتأكد — اتأكد من النت وجرب تاني.");
+      });
+      return;
+    }
+    if (t.closest("#acctCodeEmail")) {
+      var eb = t.closest("#acctCodeEmail");
+      var ei = body.querySelector('[data-a="vemail"]');
+      var evv = ei ? ei.value.trim() : "";
+      if (!emailOk(evv)) { err("err-vemail", EMAIL_MSG); return; }
+      eb.disabled = true; eb.textContent = "بنبعت…";
+      sendCode(evv);
       return;
     }
     if (t.closest("#acctPushBtn")) {
