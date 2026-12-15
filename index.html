@@ -59,6 +59,9 @@
 .track__saved { margin-bottom: 12px; }
 .track__savedhead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 4px 8px; }
 .track__savedhead span { font-size:13.5px; font-weight:700; color:var(--burgundy); }
+.track__empty { background:var(--card); border-radius:22px; padding:26px 18px; text-align:center; }
+.track__empty p { font-size:15px; color:var(--muted); margin-bottom:16px; }
+.track__cta { max-width:280px; margin:0 auto; }
 .track__refresh { border:1.5px solid rgba(91,18,32,.3); background:transparent; color:var(--burgundy); border-radius:999px; padding:6px 14px; font-family:inherit; font-size:12.5px; font-weight:700; }
 </style>
 </head>
@@ -188,21 +191,14 @@
     <section class="cats track">
       <div class="cats__head">
         <a class="back" href="#/">→ الرئيسية</a>
-        <h2 class="cats__title">تابع طلبك</h2>
+        <h2 class="cats__title">حالة الطلب</h2>
       </div>
-      <div class="track__saved" id="trackSaved" hidden>
-        <div class="track__savedhead">
+      <div class="track__saved" id="trackSaved">
+        <div class="track__savedhead" id="trackSavedHead" hidden>
           <span>آخر طلب ليك</span>
           <button class="track__refresh" id="trackRefresh" type="button">تحديث</button>
         </div>
         <div id="trackSavedOut"></div>
-      </div>
-      <div class="track__card">
-        <p class="track__note">اكتب رقم الطلب (زي <span dir="ltr">OW-1005</span>) أو رقم الموبايل اللي طلبت بيه، وهتشوف حالة طلبك.</p>
-        <input class="track__input" id="trackQ" type="text" autocomplete="off" placeholder="رقم الطلب أو رقم الموبايل" aria-label="رقم الطلب أو رقم الموبايل">
-        <button class="btn btn--solid track__btn" id="trackGo" type="button">اتأكد من حالة الطلب</button>
-        <p class="track__msg" id="trackMsg" hidden></p>
-        <div class="track__out" id="trackOut"></div>
       </div>
     </section>
   </div>
@@ -388,10 +384,8 @@
   var EP = "https://script.google.com/macros/s/AKfycbyeB8suxVi2D5rLiGr3IWInsoXjoMIsXcbSDNnAD0FvWWJRTWeQEGk1UOEZWbdBXnGBbg/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
-  var qEl = document.getElementById("trackQ");
-  var goEl = document.getElementById("trackGo");
-  var msgEl = document.getElementById("trackMsg");
-  var outEl = document.getElementById("trackOut");
+  var savedOut = document.getElementById("trackSavedOut");
+  var savedHead = document.getElementById("trackSavedHead");
   var cbN = 0;
   var STEPS = ["اتسجل", "بيتجهز", "اتشحن", "اتسلم"];
 
@@ -434,59 +428,36 @@
     }).join("");
   }
 
-  function render(orders) {
-    if (!orders.length) {
-      msgEl.hidden = false;
-      msgEl.textContent = "مفيش طلب بالرقم ده. اتأكد من رقم الطلب أو الموبايل اللي طلبت بيه.";
-      outEl.innerHTML = "";
-      return;
-    }
-    msgEl.hidden = true;
-    outEl.innerHTML = cardsHtml(orders);
-  }
-
   var LAST = "oneway-last-order-v1";
-  var savedBox = document.getElementById("trackSaved");
-  var savedOut = document.getElementById("trackSavedOut");
   var savedDone = false;
 
   function savedOrder() {
     try { return JSON.parse(localStorage.getItem(LAST) || "null"); } catch (e) { return null; }
   }
 
+  function emptyState() {
+    savedHead.hidden = true;
+    savedOut.innerHTML = '<div class="track__empty">' +
+      '<p>لسه معملتش طلب.</p>' +
+      '<a class="btn btn--solid track__cta" href="#/cats">اتفرج على الموديلات</a>' +
+    '</div>';
+  }
+
   function loadSaved() {
     var sv = savedOrder();
-    if (!sv || !sv.no) { savedBox.hidden = true; return; }
-    savedBox.hidden = false;
-    savedOut.innerHTML = '<p class="track__msg">بنجيب حالة آخر طلب…</p>';
+    if (!sv || !sv.no) { emptyState(); return; }
+    savedHead.hidden = false;
+    savedOut.innerHTML = '<p class="track__msg">بنجيب حالة طلبك…</p>';
     jsonp({ action: "track", q: sv.no }).then(function (d) {
       if (!d || d.ok !== true) throw new Error("bad");
       var list = d.orders || [];
       if (!list.length) {
-        savedOut.innerHTML = '<p class="track__msg">مش لاقيين آخر طلب ليك في السجلات. اكتب رقم الطلب أو رقم الموبايل تحت.</p>';
+        savedOut.innerHTML = '<p class="track__msg">مش لاقيين طلبك في السجلات. كلمنا على واتساب وهنساعدك.</p>';
         return;
       }
       savedOut.innerHTML = cardsHtml(list);
     }).catch(function () {
       savedOut.innerHTML = '<p class="track__msg">مش قادر أوصل للسيرفر. دوس «تحديث».</p>';
-    });
-  }
-
-  function search() {
-    var q = (qEl.value || "").trim();
-    if (!q) { msgEl.hidden = false; msgEl.textContent = "اكتب رقم الطلب أو رقم الموبايل الأول."; return; }
-    goEl.disabled = true;
-    msgEl.hidden = false;
-    msgEl.textContent = "بندوّر على طلبك…";
-    outEl.innerHTML = "";
-    jsonp({ action: "track", q: q }).then(function (d) {
-      goEl.disabled = false;
-      if (!d || d.ok !== true) throw new Error("bad");
-      render(d.orders || []);
-    }).catch(function () {
-      goEl.disabled = false;
-      msgEl.hidden = false;
-      msgEl.textContent = "مقدرناش نوصل للسيرفر. اتأكد من النت وجرب تاني.";
     });
   }
 
@@ -505,8 +476,6 @@
   }
 
   document.getElementById("trackRefresh").addEventListener("click", function () { loadSaved(); });
-  goEl.addEventListener("click", search);
-  qEl.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); search(); } });
   window.addEventListener("hashchange", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
   window.addEventListener("pageshow", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
   window.addEventListener("load", function () { setTimeout(sync, 60); });
