@@ -1562,7 +1562,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     var a = get();
     var p = page;
     if (!a && p !== "terms" && p !== "login" && p !== "code" && p !== "signup") p = "gate";
-    if (a && (p === "" || p === "signup")) p = "profile";
+    if (a && (p === "" || p === "signup" || p === "login" || p === "code")) p = "profile";
     if (titleEl) titleEl.textContent = TITLES[p] || "حسابك";
     if (backEl) backEl.hidden = (p === "gate" || p === "signup" || p === "profile" || p === "login");
 
@@ -1822,7 +1822,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
           if (d && d.ok === true) {
             put({ first: d.first || "", last: d.last || "", phone: d.phone || pv, gov: d.gov || "", addr: d.addr || "", email: d.email || "" });
             try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}   /* register the push id now that the phone is known */
-            page = "profile"; render(); return;
+            go("profile"); return;
           }
           lb.disabled = false; lb.textContent = "دخول";
           err("err-lemail", "البيانات مش مطابقة. اتأكد من الإيميل وكلمة السر وجرب تاني.");
@@ -1850,7 +1850,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
           put({ first: acc.first || "", last: acc.last || "", phone: acc.phone || vphone, gov: acc.gov || "", addr: acc.addr || "", email: acc.email || "" });
           vpending = null; vphone = ""; vnote = ""; vcodeErr = ""; vresendAt = 0; vneedEmail = false;
           try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}
-          page = "profile"; render(); return;
+          go("profile"); return;
         }
         vb.disabled = false; vb.textContent = "تأكيد";
         var e2 = (d && (d.error || d.err)) || "";
@@ -1969,8 +1969,8 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       }
       return;
     }
-    if (t.closest("#acctOut") || t.closest("#acctOut2")) { clear(); page = "signup"; render(); return; }
-    if (t.closest("#acctClear")) { clear(); page = "signup"; render(); return; }
+    if (t.closest("#acctOut") || t.closest("#acctOut2")) { clear(); go("gate"); return; }
+    if (t.closest("#acctClear")) { clear(); go("gate"); return; }
     if (t.closest("#acctHelp")) {
       var msg = "مرحبًا، محتاج مساعدة في طلب";
       window.open("https://wa.me/" + HELP_WA + "?text=" + encodeURIComponent(msg), "_blank");
