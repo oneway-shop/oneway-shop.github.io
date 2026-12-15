@@ -1230,6 +1230,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         item("البيانات الشخصية", "personal") +
         item("العناوين", "address", a.gov ? a.gov : "") +
         item("الإشعارات", "notifications") +
+        installRow() +
         item("الإعدادات", "settings") +
       '</div>' +
       '<div class="acct__sec">المزيد</div>' +
@@ -1303,7 +1304,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   window.addEventListener("appinstalled", function () {
     installEvt = null;
     justInstalled = true;
-    if (page === "settings") render();
+    if (page === "settings" || page === "profile") render();
   });
 
   function isStandalone() {
@@ -1315,16 +1316,15 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 
   function installRow() {
     if (isStandalone() || justInstalled) {
-      return '<button class="acct__item" type="button" disabled><span>الموقع متثبت على الجهاز ده</span><span class="acct__chev">‹</span></button>';
+      return '<button class="acct__item" type="button" disabled><span>التطبيق متثبت على الجهاز ده</span><span class="acct__chev">‹</span></button>';
     }
     if (!installSupported()) return "";
-    return '<button class="acct__item" type="button" id="acctInstall"><span>ثبت الموقع</span><span class="acct__chev">‹</span></button>';
+    return '<button class="acct__item" type="button" id="acctInstall"><span>ثبت التطبيق</span><span class="acct__chev">‹</span></button>';
   }
 
   function tplSettings(a) {
     return '<div class="acct__list">' +
       '<button class="acct__item" type="button" id="acctClear"><span>امسح بياناتي من الجهاز ده</span><span class="acct__chev">‹</span></button>' +
-      installRow() +
       '<button class="acct__item" type="button" id="acctOut2"><span>تسجيل الخروج</span><span class="acct__chev">‹</span></button>' +
       '</div>' +
       '<p class="acct__note">المسح بيشيل اسمك وتليفونك وعنوانك من المتصفح ده بس. بيانات طلباتك عندنا زي ما هي.</p>';
