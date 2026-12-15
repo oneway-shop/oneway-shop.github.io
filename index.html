@@ -79,6 +79,11 @@
 .chat__send { flex:0 0 auto; border:0; background:var(--burgundy); color:#fff; border-radius:999px; padding:11px 18px; font-family:inherit; font-size:14px; font-weight:700; }
 .chat__note { font-size:12px; color:var(--muted); text-align:center; margin-top:6px; }
 .chat__empty { font-size:13.5px; color:var(--muted); text-align:center; margin:auto 0; }
+.chat__st { display:block; font-size:10.5px; margin-top:3px; opacity:.85; }
+.chat__st--err { color:#ffd7d0; }
+.chat__b--them .chat__st--err { color:#b3261e; }
+.chat__retry { border:0; background:transparent; color:inherit; font-family:inherit; font-size:10.5px; font-weight:800; text-decoration:underline; padding:0 2px; cursor:pointer; }
+.chat__send[disabled] { opacity:.55; }
 </style>
 </head>
 <body>
@@ -525,7 +530,7 @@
 </script>
 
 <script>
-/* Oneway: دردشة — العميل يبعت رسالة ويرد عليه المحل، مربوطة برقم تليفونه */
+/* Oneway: دردشة — إرسال فوري زي واتساب: الرسالة تظهر على طول، حالة صغيرة، منع التكرار، وطابور أوفلاين */
 (function () {
   var EP = "https://script.google.com/macros/s/AKfycby3gy3cVFfct_HwLLH_vYgYToDPNAhTHCwUzqXE-9rAmAJ_J9FXpiZk0be7sk_bmfgHBw/exec";
   var view = document.getElementById("view-chat");
@@ -535,13 +540,17 @@
   var nameI = document.getElementById("chatName");
   var phoneI = document.getElementById("chatPhone");
   var textI = document.getElementById("chatText");
+  var sendB = document.getElementById("chatSend");
   var note = document.getElementById("chatNote");
   var ask = document.getElementById("chatAsk");
-  var KP = "oneway-chat-phone-v1", KN = "oneway-chat-name-v1", LK = "oneway-last-order-v1";
-  var started = false;
+  var KP = "oneway-chat-phone-v1", KN = "oneway-chat-name-v1", LK = "oneway-last-order-v1", QK = "oneway-chat-queue-v1";
+  var started = false, busy = false;
+  var local = [];   /* رسايل لسه مش متأكدين إن السيرفر خدها: {id,x,t,state} */
 
   function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function getJ(k) { try { return JSON.parse(get(k) || "[]"); } catch (e) { return []; } }
+  function setJ(k, v) { try { set(k, JSON.stringify(v)); } catch (e) {} }
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
 
   function api(params) {
@@ -558,43 +567,110 @@
     return "";
   }
 
-  function render(list) {
-    if (!list || !list.length) {
+  function nowTime() {
+    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    var ap = h < 12 ? "ص" : "م", hh = h % 12; if (hh === 0) hh = 12;
+    return hh + ":" + (m < 10 ? "0" + m : m) + " " + ap;
+  }
+
+  function bubble(m) {
+    var mine = m.from !== "المحل";
+    var st = "";
+    if (m.state === "sending") st = '<span class="chat__st" data-st="sending">⏳ بتبعت…</span>';
+    else if (m.state === "failed") st = '<span class="chat__st chat__st--err" data-st="failed">⚠️ مبعتتش <button type="button" class="chat__retry" data-retry-id="' + esc(m.id) + '">إعادة إرسال</button></span>';
+    else if (mine) st = '<span class="chat__st" data-st="sent">✓</span>';
+    return '<div class="chat__b ' + (mine ? "chat__b--me" : "chat__b--them") + '">' + esc(m.x) +
+      '<span class="chat__b--time">' + esc(m.t) + '</span>' + st + '</div>';
+  }
+
+  function render(serverList) {
+    var all = [];
+    (serverList || []).forEach(function (m) { all.push({ id: "s" + m.t + m.x, x: m.x, t: m.t, from: m.from, state: "sent" }); });
+    local.forEach(function (m) { all.push(m); });
+    if (!all.length) {
       thread.innerHTML = '<p class="chat__empty">ابعت أول رسالة وهنرد عليك في أقرب وقت.</p>';
       return;
     }
-    thread.innerHTML = list.map(function (m) {
-      var mine = m.from === "عميل";
-      return '<div class="chat__b ' + (mine ? "chat__b--me" : "chat__b--them") + '">' + esc(m.x) +
-        '<span class="chat__b--time">' + esc(m.t) + '</span></div>';
-    }).join("");
-    thread.scrollTop = thread.scrollHeight;
+    thread.innerHTML = all.map(bubble).join("");
+    scrollEnd();
   }
 
+  function scrollEnd() { requestAnimationFrame(function () { thread.scrollTop = thread.scrollHeight; }); }
+
+  var lastServer = [];
   function load() {
     var ph = savedPhone();
     if (!ph) { render([]); return; }
     api({ action: "thread", phone: ph }).then(function (d) {
-      render(d && d.ok ? d.messages : []);
-    }).catch(function () { render([]); });
+      lastServer = (d && d.ok && d.messages) ? d.messages : [];
+      render(lastServer);
+    }).catch(function () { render(lastServer); });
+  }
+
+  function markState(id, state) {
+    local.forEach(function (m) { if (m.id === id) m.state = state; });
+    render(lastServer);
+  }
+
+  function sendItem(item, quiet) {
+    return api({ action: "message", name: get(KN), phone: savedPhone(), text: item.x }).then(function (d) {
+      if (!d || d.ok !== true) throw new Error("bad");
+      local = local.filter(function (m) { return m.id !== item.id; });
+      setJ(QK, local.filter(function (m) { return m.state === "sending" || m.state === "failed"; }));
+      if (!quiet) load(); else render(lastServer);
+      return true;
+    }).catch(function () {
+      markState(item.id, "failed");
+      setJ(QK, local.filter(function (m) { return m.state === "sending" || m.state === "failed"; }));
+      return false;
+    });
+  }
+
+  function flushQueue() {
+    var q = local.filter(function (m) { return m.state !== "sent"; });
+    if (!q.length) return;
+    q.forEach(function (m) { markState(m.id, "sending"); });
+    var i = 0;
+    (function next() {
+      if (i >= q.length) { load(); return; }
+      var item = q[i++];
+      sendItem(item, true).then(function () { setTimeout(next, 120); });
+    })();
   }
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+    if (busy) return;
     var nm = nameI.value.trim(), ph = phoneI.value.replace(/[^0-9]/g, ""), tx = textI.value.trim();
-    if (!ph || ph.length < 9) { note.hidden = false; note.textContent = "اكتب رقم تليفونك صح."; return; }
+    if (!savedPhone() && (!ph || ph.length < 9)) { note.hidden = false; note.textContent = "اكتب رقم تليفونك صح."; return; }
     if (!tx) { note.hidden = false; note.textContent = "اكتب رسالتك الأول."; return; }
-    note.hidden = false; note.textContent = "بنبعت…";
-    set(KP, ph); if (nm) set(KN, nm);
-    api({ action: "message", name: nm, phone: ph, text: tx }).then(function (d) {
-      if (!d || d.ok !== true) throw new Error("bad");
-      textI.value = "";
-      note.textContent = "وصلتنا رسالتك ✓";
-      setTimeout(function () { note.hidden = true; }, 2500);
-      load();
-    }).catch(function () {
-      note.textContent = "مش قادر أبعت دلوقتي. جرب تاني.";
+    if (ph && ph.length >= 9) set(KP, ph);
+    if (nm) set(KN, nm);
+    ask.hidden = true;
+    note.hidden = true;
+
+    var item = { id: "l" + Date.now() + Math.floor(Math.random() * 1000), x: tx, t: nowTime(), from: "عميل", state: "sending" };
+    local.push(item);
+    textI.value = "";
+    busy = true; sendB.disabled = true; sendB.setAttribute("aria-disabled", "true");
+    render(lastServer);
+    setJ(QK, local);
+
+    sendItem(item, false).then(function (ok) {
+      busy = false; sendB.disabled = false; sendB.removeAttribute("aria-disabled");
+      if (!ok) { note.hidden = false; note.textContent = "مش قادر أبعت دلوقتي — دوس «إعادة إرسال»."; }
     });
+  });
+
+  thread.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest(".chat__retry") : null;
+    if (!b) return;
+    var id = b.getAttribute("data-retry-id");
+    var item = null;
+    local.forEach(function (m) { if (m.id === id) item = m; });
+    if (!item) return;
+    markState(id, "sending");
+    sendItem(item, false);
   });
 
   function sync() {
@@ -608,12 +684,15 @@
       started = true;
       nameI.value = get(KN);
       phoneI.value = savedPhone();
-      if (savedPhone()) { ask.hidden = true; }
+      if (savedPhone()) ask.hidden = true;
+      local = getJ(QK).map(function (m) { m.state = "sending"; return m; });
       load();
-    }
+      if (local.length) setTimeout(flushQueue, 800);
+    } else { scrollEnd(); }
     window.scrollTo(0, 0);
   }
 
+  window.addEventListener("online", function () { flushQueue(); });
   window.addEventListener("hashchange", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
   window.addEventListener("pageshow", function () { setTimeout(sync, 0); });
   [0, 60, 200, 500, 1200, 2500].forEach(function (d) { setTimeout(sync, d); });
