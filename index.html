@@ -859,5 +859,100 @@
   }).catch(function () {});
 })();
 </script>
+<!-- ===== ONEWAY: إشعارات العميل (OneSignal web push) ===== -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+(function () {
+  var APP_ID = "1f7017af-8a70-4443-bb0d-23bf898e3a47";
+  var SAFARI = "web.onesignal.auto.2f682342-7506-4d13-96c3-4fd5fa35ae95";
+  var btn = null;
+
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function (OS) {
+    try {
+      await OS.init({
+        appId: APP_ID,
+        safari_web_id: SAFARI,
+        serviceWorkerPath: "sw.js",
+        serviceWorkerParam: { scope: "/" },
+        notifyButton: { enable: false }
+      });
+    } catch (e) {}
+    window.OW_PUSH = OS;
+    paint();
+  });
+
+  function normPhone(p) {
+    var d = String(p == null ? "" : p).replace(/\D/g, "");
+    if (d.indexOf("20") === 0 && d.length >= 11) d = "0" + d.slice(2);
+    else if (d.length === 10 && d.charAt(0) === "1") d = "0" + d;
+    return d;
+  }
+  function phoneNow() {
+    try {
+      var o = JSON.parse(localStorage.getItem("oneway-last-order-v1") || "null");
+      if (o && o.phone) return o.phone;
+    } catch (e) {}
+    return "";
+  }
+  async function pushKey(phone) {
+    var d = normPhone(phone);
+    if (!d || !window.crypto || !crypto.subtle) return "";
+    var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(d));
+    var b = new Uint8Array(buf), hex = "";
+    for (var i = 0; i < b.length; i++) hex += (b[i] < 16 ? "0" : "") + b[i].toString(16);
+    return "ow-" + hex;
+  }
+
+  function ensureBtn() {
+    var host = document.getElementById("trackSaved");
+    if (!host) return null;
+    if (!btn || !document.body.contains(btn)) {
+      btn = document.createElement("button");
+      btn.id = "owPushBtn";
+      btn.type = "button";
+      btn.style.cssText = "display:none;width:100%;margin:14px 0 4px;border:0;border-radius:999px;padding:13px 18px;font-family:inherit;font-size:15px;font-weight:800;background:#5B1220;color:#fff;box-shadow:0 6px 16px rgba(91,18,32,.18)";
+      host.appendChild(btn);
+      btn.addEventListener("click", ask);
+    }
+    return btn;
+  }
+
+  function paint() {
+    var b = ensureBtn();
+    if (!b) return;
+    if (!phoneNow()) { b.style.display = "none"; return; }
+    b.style.display = "block";
+    var OS = window.OW_PUSH;
+    if (!OS) { b.textContent = "فعّل إشعارات الطلب"; b.disabled = false; return; }
+    var p = OS.Notifications && OS.Notifications.permission;
+    if (p === true) { b.textContent = "الإشعارات مفعّلة ✓"; b.disabled = true; b.style.background = "#2f6b4f"; }
+    else if (p === false) { b.textContent = "الإشعارات مقفولة من إعدادات المتصفح"; b.disabled = true; b.style.background = "#8d7c76"; }
+    else { b.textContent = "فعّل إشعارات الطلب"; b.disabled = false; b.style.background = "#5B1220"; }
+  }
+
+  function ask() {
+    var ph = phoneNow();
+    if (!ph) return;
+    var b = ensureBtn();
+    if (b) { b.disabled = true; b.textContent = "بنفعّل…"; }
+    OneSignalDeferred.push(async function (OS) {
+      try {
+        var id = await pushKey(ph);
+        if (id) await OS.login(id);
+        await OS.Notifications.requestPermission();
+      } catch (e) {}
+      setTimeout(paint, 400);
+    });
+  }
+
+  window.OW_paintPush = paint;
+  document.addEventListener("pageshow", function () { setTimeout(paint, 200); });
+  window.addEventListener("hashchange", function () { setTimeout(paint, 200); });
+  setTimeout(paint, 800);
+  setTimeout(paint, 2500);
+})();
+</script>
+
 </body>
 </html>
