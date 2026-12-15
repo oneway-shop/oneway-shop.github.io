@@ -486,7 +486,7 @@
   function cardHtml(p, id) {
     var first = (p.colours || []).filter(function (c) { return c.photo; })[0] || (p.colours || [])[0] || { photo: "" };
     return '<article class="card" role="button" tabindex="0" data-product="' + id + '">' +
-      '<div class="card__media"><img class="card__img" src="' + (first.photo || "") + '" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
+      '<div class="card__media"><img class="card__img" src="' + ((first.photo || "").replace("sz=w1000", "sz=w800")) + '" width="760" height="1000" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
       '<div class="card__info">' +
         '<div class="card__text">' +
           '<h3 class="card__name">' + p.name + '</h3>' +
@@ -552,7 +552,7 @@
       /* a section with a single product opens that product straight away */
       var href = ids.length === 1 ? "#/p/" + ids[0] : "#/c/" + encodeURIComponent(sec);
       return '<a class="catcard" href="' + href + '">' +
-        '<div class="catcard__media">' + (photo ? '<img src="' + photo + '" alt="" loading="lazy" decoding="async">' : '') + '</div>' +
+        '<div class="catcard__media">' + (photo ? '<img src="' + (photo || "").replace("sz=w1000", "sz=w800") + '" alt="" width="760" height="1000" loading="lazy" decoding="async">' : '') + '</div>' +
         '<div class="catcard__body"><h3>' + esc(sec) + '</h3>' +
         '<span class="catcard__go">اتفرج<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
         '</div></a>';
@@ -1167,7 +1167,7 @@
       var first = p.colours.filter(function (c) { return c.photo; })[0] || p.colours[0] || { photo: "" };
       var card =
         '<article class="card" role="button" tabindex="0" data-product="' + p.id + '">' +
-          '<div class="card__media"><img class="card__img" src="' + (first.photo || "") + '" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
+          '<div class="card__media"><img class="card__img" src="' + ((first.photo || "").replace("sz=w1000", "sz=w800")) + '" width="760" height="1000" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
           '<div class="card__info">' +
             '<div class="card__text">' +
               '<h3 class="card__name">' + p.name + '</h3>' +
