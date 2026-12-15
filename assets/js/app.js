@@ -1592,6 +1592,12 @@
       setTimeout(function () { showInstallBar("من سفاري: اضغط زر المشاركة تحت، وبعدين «إضافة إلى الشاشة الرئيسية»."); }, 2500);
     }
 
+    if (navigator.getInstalledRelatedApps) {
+      navigator.getInstalledRelatedApps().then(function (apps) {
+        if (apps && apps.length) { bar.hidden = true; installArmed = false; }
+      }).catch(function () {});
+    }
+
     /* keep the bar visible while the app is not installed; the button only opens the real prompt */
     if (!standalone) {
       setTimeout(function () {
