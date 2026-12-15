@@ -461,6 +461,11 @@
   window.addEventListener("pageshow", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
   window.addEventListener("load", function () { setTimeout(sync, 60); });
   [0, 60, 200, 500, 1200].forEach(function (d) { setTimeout(sync, d); });
+  /* app.js بيعمل route() تاني بعد ما بيانات الشيت توصل، فبنثبّت الصفحة */
+  var mo = new MutationObserver(function () { if ((location.hash || "") === "#/track") sync(); });
+  Array.prototype.forEach.call(document.querySelectorAll(".view"), function (v) {
+    mo.observe(v, { attributes: true, attributeFilter: ["hidden"] });
+  });
 })();
 </script>
 </body>
