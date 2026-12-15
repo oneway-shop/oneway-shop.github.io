@@ -1,5 +1,5 @@
 1/* Oneway service worker — app shell + product photos, all paths relative to the site root */
-var CACHE = "oneway-v28";
+var CACHE = "oneway-v29";
 
 var SHELL = [
   "./",
@@ -60,7 +60,7 @@ self.addEventListener("fetch", function (event) {
   /* pages: network first, cache as the offline fallback */
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req).then(function (res) {
+      fetch(new Request(req.url, { cache: "reload", credentials: "same-origin" })).then(function (res) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put("index.html", copy); });
         return res;
@@ -87,4 +87,8 @@ self.addEventListener("fetch", function (event) {
       return hit || network;
     })
   );
+});
+
+self.addEventListener("message", function (e) {
+  if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
 });
