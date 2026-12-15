@@ -332,12 +332,12 @@
   </a>
 </nav>
 
-<script src="assets/js/app.js?v=76" defer></script>
+<script src="assets/js/app.js?v=77" defer></script>
 
 <script>
 /* Oneway: الطلب بيتسجل في تاب «الطلبات» — حفظ محلي ومحاولة تانية لو النت قطع */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbwdsx28i6uiBV5-TPp1PEek9VHl5kiqJTNH2u7IM8Ww4miuWUjI4onbWetMtV9adbmO/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzYdhVKLkNB-xIOkd38A88Q73ovtB-4TpcO-Q0niZukmsF8xlPHA7QJfCcQoJ5H-65xEg/exec";
   var PK = "oneway-pending-order-v1", LK = "oneway-last-order-v1";
   var CK = "oneway-cart-v1", OK = "oneway-checkout-v1";
   function totalOf(t) { var m = t.match(/الإجمالي[^:]*:\s*([\d.]+)/); return m ? Number(m[1]) : 0; }
@@ -440,7 +440,7 @@
 <script>
 /* Oneway: تابع طلبك — حالة الطلب برقم الطلب أو رقم الموبايل، من غير كود */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbwdsx28i6uiBV5-TPp1PEek9VHl5kiqJTNH2u7IM8Ww4miuWUjI4onbWetMtV9adbmO/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzYdhVKLkNB-xIOkd38A88Q73ovtB-4TpcO-Q0niZukmsF8xlPHA7QJfCcQoJ5H-65xEg/exec";
   var view = document.getElementById("view-track");
   if (!view) return;
   var savedOut = document.getElementById("trackSavedOut");
@@ -510,7 +510,7 @@
   function emptyState() {
     savedHead.hidden = true;
     savedOut.innerHTML = '<div class="track__empty">' +
-      '<p>لسه معملتش طلب.</p>' +
+      '<p>اختار الأوردر، ولو في مشكلة قابلتك كلمنا في الرسايل</p>' +
       '<a class="btn btn--solid track__cta" href="#/cats">اتفرج على الموديلات</a>' +
     '</div>';
   }
@@ -579,7 +579,7 @@
 <script>
 /* Oneway: دردشة — إرسال فوري: الرسالة تظهر على طول، حالة صغيرة، منع التكرار، وطابور أوفلاين */
 (function () {
-  var EP = "https://script.google.com/macros/s/AKfycbwdsx28i6uiBV5-TPp1PEek9VHl5kiqJTNH2u7IM8Ww4miuWUjI4onbWetMtV9adbmO/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbzYdhVKLkNB-xIOkd38A88Q73ovtB-4TpcO-Q0niZukmsF8xlPHA7QJfCcQoJ5H-65xEg/exec";
   var view = document.getElementById("view-chat");
   if (!view) return;
   var thread = document.getElementById("chatThread");
