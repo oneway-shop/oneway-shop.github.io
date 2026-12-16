@@ -1610,7 +1610,7 @@
       .then(function (text) {
         if (!text) return fresh ? saved.text : "";
         try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), text: text })); } catch (e) {}
-        if (fresh && text !== saved.text) { if (apply) apply(text); if (after) after(); }
+        if (!fresh || text !== saved.text) { if (apply) apply(text); if (after) after(); }
         return text;
       })
       .catch(function () { return fresh ? saved.text : ""; });
