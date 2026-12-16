@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="v91">
+<html lang="ar" dir="rtl" data-build="v92">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -450,7 +450,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=91" defer></script>
+<script src="assets/js/app.js?v=92" defer></script>
 
 
 
@@ -1435,7 +1435,11 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     var resend = left > 0
       ? '<button class="acct__link" type="button" id="acctResend" disabled>ابعت الكود تاني (' + left + ')</button>'
       : '<button class="acct__link" type="button" id="acctResend">ابعت الكود تاني</button>';
-    var vaddr = vto ? esc(vto) : "";
+    var vacc = {};
+    try { vacc = get() || {}; } catch (e) { vacc = {}; }
+    /* the address always shows: the send target, else the address this flow knows about */
+    var vknown = vto || vmail || vnewmail || (vpending && vpending.email) || vacc.email || vlastEmail || "";
+    var vaddr = vknown ? esc(vknown) : "";
     var msg = "بعتنالك كود على " + (vaddr || "الإيميل") + (vnote ? " — " + esc(vnote) : "") + ". اكتبه هنا عشان نأكد حسابك.";
     if (vmode === "forgot") msg = "بعتنالك كود على " + (vaddr || esc(vmail)) + ". اكتبه هنا عشان تكتب كلمة سر جديدة.";
     else if (vmode === "chold") msg = "بعتنالك كود على " + (vaddr || "إيميلك الحالي") + ". اكتبه هنا عشان نتأكد إنه بتاعك.";
@@ -2099,7 +2103,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
             vpending = { first: d.first || "", last: d.last || "", phone: d.phone || pv, gov: d.gov || "", addr: d.addr || "", email: d.email || "" };
             vnote = "فعّل حسابك من الكود اللي على الإيميل";
             vneedEmail = (d.noemail === true) || !(d.email || "");
-            sendCode(d.email || "");
+            sendCode(d.email || lmail || "");   /* the address the code goes to, even when the reply carries no to */
             return;
           }
           if (d && d.ok === true) {
