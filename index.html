@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="v93">
+<html lang="ar" dir="rtl" data-build="v95">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -454,7 +454,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=93" defer></script>
+<script src="assets/js/app.js?v=95" defer></script>
 
 
 
@@ -1357,12 +1357,12 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       }
       var e4 = (d && (d.error || d.err)) || "";
       vmode = ""; vchstep = 0;
-      page = "personal"; render();
+      page = "personal"; render(); syncHash(page);
       var box = document.getElementById("err-email");
       if (box) { box.hidden = false; box.textContent = (e4 === "unverified") ? "الكود خلص وقته — ارجع وابدأ من الأول." : "الإيميل الجديد ماتسجلش — جرب تاني بعد لحظة."; }
     }).catch(function () {
       vmode = ""; vchstep = 0;
-      page = "personal"; render();
+      page = "personal"; render(); syncHash(page);
       var box = document.getElementById("err-email");
       if (box) { box.hidden = false; box.textContent = "مقدرناش نحفظ الإيميل — اتأكد من النت وجرب تاني."; }
     });
@@ -1508,7 +1508,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         var wait = Number(d.retry);
         vmode = m;
         vresendAt = Date.now() + (isFinite(wait) && wait > 0 ? wait : 60) * 1000;
-        page = "code"; render();
+        page = "code"; render(); syncHash(page);
         startCodeTimer();
         return false;
       }
@@ -1518,17 +1518,17 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         return false;
       }
       if (e === "noemail") {
-        vmode = m; vneedEmail = true; page = "code"; render();
+        vmode = m; vneedEmail = true; page = "code"; render(); syncHash(page);
         return false;
       }
       vmode = m; vcodeErr = ""; vneedEmail = false;
-      page = "code"; render();
+      page = "code"; render(); syncHash(page);
       err("err-vcode", e === "nomatch" ? "مفيش حساب بالرقم ده — سجّل الأول." : "مش قادرين نبعت الكود دلوقتي — جرب تاني.");
       return false;
     }).catch(function () {
       if (m === "forgot") { err("err-femail", "مقدرناش نبعت الكود — اتأكد من النت وجرب تاني."); return false; }
       vmode = m; vneedEmail = false;
-      page = "code"; render();
+      page = "code"; render(); syncHash(page);
       err("err-vcode", "مقدرناش نبعت الكود — اتأكد من النت وجرب تاني.");
       return false;
     });
@@ -1782,6 +1782,13 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     render();
   }
 
+  /* the address bar always names the screen on show, so a refresh lands back on the same screen */
+  function syncHash(p) {
+    var want = (p === "profile" || p === "") ? "#/account" : "#/account/" + p;
+    if ((location.hash || "") === want) return;
+    try { history.replaceState(null, "", want); } catch (e) { location.hash = want; }
+  }
+
   function hashPage() {
     var h = location.hash || "";
     var m = h.match(/^#\/account\/?([a-z]*)$/);
@@ -1940,6 +1947,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         busy = false;
         page = "profile";
         render();
+        syncHash(page);
         pushEdit(qs, optimistic);
       };
       /* a new password is only accepted when the current one really is his: the server checks it against the stored hash */
@@ -2030,6 +2038,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
           var acc = vpending || {};
           put({ first: d.first || acc.first || "", last: d.last || acc.last || "", phone: d.phone || acc.phone || vphone,
                 gov: d.gov || acc.gov || "", addr: d.addr || acc.addr || "", email: d.email || acc.email || "" });
+          clearCodeState();
           vpending = null; vphone = ""; vnote = ""; vcodeUsed = ""; vmode = ""; vcodeErr = ""; vresendAt = 0;
           try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}
           go("profile");
@@ -2046,12 +2055,13 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
           if (d2 && d2.ok === true) {
             put({ first: d2.first || "", last: d2.last || "", phone: d2.phone || "", gov: d2.gov || "",
                   addr: d2.addr || "", email: d2.email || vmail });
+            clearCodeState();
             vmode = ""; vmail = ""; vcodeUsed = ""; vcodeErr = ""; vresendAt = 0;
             try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}
             go("profile");
             return;
           }
-          vmode = ""; vmail = ""; page = "login"; render();
+          vmode = ""; vmail = ""; page = "login"; render(); syncHash(page);
           err("err-lemail", "كلمة السر اتغيّرت — ادخل بيها دلوقتي.");
         });
       }).catch(function () { spFail("مقدرناش نحفظ — اتأكد من النت وجرب تاني."); });
@@ -2110,10 +2120,11 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
             vpending = { first: d.first || "", last: d.last || "", phone: d.phone || pv, gov: d.gov || "", addr: d.addr || "", email: d.email || "" };
             vnote = "فعّل حسابك من الكود اللي على الإيميل";
             vneedEmail = (d.noemail === true) || !(d.email || "");
-            sendCode(d.email || lmail || "");   /* the address the code goes to, even when the reply carries no to */
+            sendCode(lmail || d.email || "");   /* the address he typed wins; the stored one is only a fallback */
             return;
           }
           if (d && d.ok === true) {
+            clearCodeState();
             put({ first: d.first || "", last: d.last || "", phone: d.phone || pv, gov: d.gov || "", addr: d.addr || "", email: d.email || "" });
             try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}   /* register the push id now that the phone is known */
             go("profile"); return;
@@ -2144,11 +2155,11 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       api(vq).then(function (d) {
         if (d && d.ok === true) {
           vcodeUsed = code;
-          clearCodeState();
-          if (vmode === "forgot") { page = "setpass"; render(); return; }
-          if (vmode === "chold") { vchstep = 2; page = "chemail"; render(); return; }
+          if (vmode !== "signup") clearCodeState();   /* signup keeps its state until the password is set */
+          if (vmode === "forgot") { page = "setpass"; render(); syncHash(page); return; }
+          if (vmode === "chold") { vchstep = 2; page = "chemail"; render(); syncHash(page); return; }
           if (vmode === "chnew") { commitNewEmail(); return; }
-          if (vmode === "signup") { page = "setpass"; render(); return; }
+          if (vmode === "signup") { page = "setpass"; render(); syncHash(page); return; }
           var acc = vpending || {};
           put({ first: acc.first || "", last: acc.last || "", phone: acc.phone || vphone, gov: acc.gov || "", addr: acc.addr || "", email: acc.email || "" });
           vpending = null; vphone = ""; vnote = ""; vcodeErr = ""; vresendAt = 0; vneedEmail = false;
@@ -2272,8 +2283,8 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       }
       return;
     }
-    if (t.closest("#acctOut") || t.closest("#acctOut2")) { clear(); vmode = ""; vchstep = 0; vmail = ""; go("gate"); return; }
-    if (t.closest("#acctClear")) { clear(); vmode = ""; vchstep = 0; vmail = ""; go("gate"); return; }
+    if (t.closest("#acctOut") || t.closest("#acctOut2")) { clear(); clearCodeState(); vmode = ""; vchstep = 0; vmail = ""; go("gate"); return; }
+    if (t.closest("#acctClear")) { clear(); clearCodeState(); vmode = ""; vchstep = 0; vmail = ""; go("gate"); return; }
     if (t.closest("#acctHelp")) {
       var msg = "مرحبًا، محتاج مساعدة في طلب";
       window.open("https://wa.me/" + HELP_WA + "?text=" + encodeURIComponent(msg), "_blank");
@@ -2330,13 +2341,14 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   };
   var hp0 = hashPage();
   if (hp0 !== null) page = hp0;
-  if (page === "code") restoreCodeState();
+  if (page === "code" && !restoreCodeState()) { page = ""; syncHash(""); }   /* no flow in progress: never show a bare code screen */
   render();
   if (page === "code") startCodeTimer();
   window.addEventListener("hashchange", function () {
     var hp = hashPage();
     if (hp === null) return;
     page = hp;   /* an empty tail means the account root, so the profile shows again */
+    if (page === "code" && !restoreCodeState()) { page = ""; syncHash(""); }
     render();
   });
 })();
