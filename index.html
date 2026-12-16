@@ -164,6 +164,35 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   /* the third print button is a way in to the gallery, not a choice: never painted as selected */
   #ppPrint .seg__btn[data-act="prints"][aria-pressed="true"] { background: transparent; border-color: rgba(91, 18, 32, .16); color: var(--ink); }
 </style>
+<style id="ow-msg-style">
+/* Oneway: زر «رسالة» + الكومبوزر الصغير */
+.printmsg{display:inline-flex;align-items:center;gap:7px;margin-top:10px;border:1.5px solid rgba(91,18,32,.28);background:#fff;color:#5b1220;border-radius:999px;padding:9px 18px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;line-height:1}
+.printmsg svg{width:16px;height:16px;flex:none}
+.owmsg{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center}
+.owmsg[hidden]{display:none}
+.owmsg__ov{position:absolute;inset:0;background:rgba(33,30,28,.45)}
+.owmsg__card{position:relative;width:100%;max-width:520px;background:#fbf6f0;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18);max-height:88vh;overflow-y:auto}
+.owmsg__top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.owmsg__top b{font-size:16px;color:#5b1220}
+.owmsg__x{border:0;background:transparent;font-size:24px;line-height:1;color:#8d7c76;padding:0 4px;cursor:pointer}
+.owmsg__lead{margin:0 0 10px;font-size:13px;color:#8d7c76;line-height:1.6}
+.owmsg__in{width:100%;box-sizing:border-box;border:1px solid rgba(91,18,32,.2);border-radius:14px;padding:11px 12px;font-family:inherit;font-size:14px;background:#fff;margin-bottom:8px;display:block}
+textarea.owmsg__in{resize:vertical;min-height:84px}
+.owmsg__in--tel{text-align:left;direction:ltr}
+.owmsg__row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.owmsg__pic{border:1px solid rgba(91,18,32,.22);background:#fff;color:#5b1220;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.owmsg__thumb{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;border:1px solid rgba(91,18,32,.15)}
+.owmsg__thumb[hidden]{display:none}
+.owmsg__thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.owmsg__thumbx{position:absolute;top:0;right:0;width:20px;height:20px;border:0;background:rgba(33,30,28,.72);color:#fff;font-size:13px;line-height:20px;padding:0;cursor:pointer}
+.owmsg__note{font-size:12.5px;color:#8a2b1e;font-weight:700}
+.owmsg__note[hidden]{display:none}
+.owmsg__send{width:100%;border:0;background:#5b1220;color:#fff;border-radius:999px;padding:13px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.owmsg__send[disabled]{opacity:.55}
+.owmsg__done{text-align:center;padding:10px 4px 2px}
+.owmsg__done p{margin:0 0 14px;font-size:15px;line-height:1.7;color:#211e1c}
+.owmsg__done[hidden]{display:none}
+</style>
 </head>
 <body>
 
@@ -265,6 +294,10 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         <div class="feature__text">
           <h3>طباعة على ذوقك</h3>
           <p>لو عندك تصميم معين ابعتلنا الصوره في رساله على الموقع، والطباعة بـ 50 ج.م زيادة</p>
+          <button class="printmsg" id="printMsgBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 5.6h15.6v9.6H9.4l-3.9 3.2v-3.2H4.2z"/><path d="M8 9.2h8M8 12h5"/></svg>
+            رسالة
+          </button>
         </div>
       </div>
 
@@ -463,7 +496,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=114" defer></script>
+<script src="assets/js/app.js?v=115" defer></script>
 
 
 
@@ -2289,6 +2322,192 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   <button class="prints__viewer__x" type="button" id="printViewerClose" aria-label="إغلاق">×</button>
   <img alt="مقترح طباعة" draggable="false">
 </div>
+
+
+<!-- ============ رسالة سريعة من صفحة المنتج ============ -->
+<div class="owmsg" id="owMsgSh" hidden>
+  <div class="owmsg__ov" id="owMsgOv"></div>
+  <div class="owmsg__card" role="dialog" aria-modal="true" aria-labelledby="owMsgTitle">
+    <div class="owmsg__top"><b id="owMsgTitle">رسالة لـ Oneway</b><button class="owmsg__x" id="owMsgX" type="button" aria-label="إغلاق">×</button></div>
+    <div id="owMsgBody">
+      <p class="owmsg__lead">ابعتلنا صورة التصميم أو أي سؤال، وهنرد عليك هنا في الرسايل.</p>
+      <textarea class="owmsg__in" id="owMsgText" rows="3" placeholder="اكتب رسالتك…"></textarea>
+      <div class="owmsg__row">
+        <button class="owmsg__pic" id="owMsgPic" type="button">📷 صورة</button>
+        <input type="file" id="owMsgFile" accept="image/*" hidden>
+        <div class="owmsg__thumb" id="owMsgThumbWrap" hidden><img id="owMsgThumb" alt=""><button class="owmsg__thumbx" id="owMsgThumbX" type="button" aria-label="شيل الصورة">×</button></div>
+        <span class="owmsg__note" id="owMsgNote" hidden></span>
+      </div>
+      <input class="owmsg__in owmsg__in--tel" id="owMsgPhone" type="tel" inputmode="numeric" autocomplete="tel" dir="ltr" placeholder="رقم تليفونك" hidden>
+      <input class="owmsg__in" id="owMsgName" type="text" autocomplete="name" placeholder="اسمك (اختياري)" hidden>
+      <button class="owmsg__send" id="owMsgSend" type="button">إرسال</button>
+    </div>
+    <div class="owmsg__done" id="owMsgDone" hidden>
+      <p>وصلتنا رسالتك ✓<br>هنرد عليك في «الرسايل».</p>
+      <button class="owmsg__send" id="owMsgOk" type="button">تمام</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Oneway: زر «رسالة» — كومبوزر صغير يبعت في نفس محادثة العميل (نفس نقطة النهاية والمفاتيح) */
+(function () {
+  var EP = "https://script.google.com/macros/s/AKfycbzYdhVKLkNB-xIOkd38A88Q73ovtB-4TpcO-Q0niZukmsF8xlPHA7QJfCcQoJ5H-65xEg/exec";
+  var KP = "oneway-chat-phone-v1", KN = "oneway-chat-name-v1", TK = "oneway-chat-tok-v1", LK = "oneway-last-order-v1", AK = "oneway-account-v1";
+  var sh = document.getElementById("owMsgSh");
+  if (!sh) return;
+  var ov = document.getElementById("owMsgOv"), xb = document.getElementById("owMsgX");
+  var body = document.getElementById("owMsgBody"), done = document.getElementById("owMsgDone"), okb = document.getElementById("owMsgOk");
+  var textI = document.getElementById("owMsgText"), phoneI = document.getElementById("owMsgPhone"), nameI = document.getElementById("owMsgName");
+  var picB = document.getElementById("owMsgPic"), fileI = document.getElementById("owMsgFile");
+  var thumbWrap = document.getElementById("owMsgThumbWrap"), thumb = document.getElementById("owMsgThumb"), thumbX = document.getElementById("owMsgThumbX");
+  var noteEl = document.getElementById("owMsgNote"), sendB = document.getElementById("owMsgSend");
+  var btn = document.getElementById("printMsgBtn");
+  var photoB64 = "", busy = false, lastFocus = null;
+
+  function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function set(k, v) { try { if (v) localStorage.setItem(k, v); } catch (e) {} }
+  function digits(v) { return String(v == null ? "" : v).replace(/[^0-9]/g, ""); }
+  function note(t) { if (!t) { noteEl.hidden = true; noteEl.textContent = ""; return; } noteEl.hidden = false; noteEl.textContent = t; }
+
+  function knownPhone() {
+    var p = digits(get(KP));
+    if (p.length >= 9) return p;
+    try { var l = JSON.parse(get(LK) || "null"); if (l && digits(l.phone).length >= 9) return digits(l.phone); } catch (e) {}
+    try { var a = JSON.parse(get(AK) || "null"); if (a && digits(a.phone).length >= 9) return digits(a.phone); } catch (e) {}
+    return "";
+  }
+
+  function api(params) {
+    var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    var ctl = window.AbortController ? new AbortController() : null;
+    var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+    return fetch(EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(tm); return r.text(); })
+      .then(function (t) { clearTimeout(tm); return JSON.parse(t); });
+  }
+
+  function compress(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 900, w = img.width, h = img.height;
+        if (w > max || h > max) { var r = Math.min(max / w, max / h); w = Math.round(w * r); h = Math.round(h * r); }
+        var c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL("image/jpeg", 0.6).split(",")[1]);
+      };
+      img.onerror = function () { cb(null); };
+      img.src = fr.result;
+    };
+    fr.onerror = function () { cb(null); };
+    fr.readAsDataURL(file);
+  }
+
+  function clearPhoto() {
+    photoB64 = "";
+    thumb.removeAttribute("src");
+    thumbWrap.hidden = true;
+  }
+
+  function open() {
+    lastFocus = document.activeElement;
+    var p = knownPhone();
+    phoneI.value = p;
+    phoneI.hidden = !!p;
+    nameI.value = get(KN);
+    nameI.hidden = !!p;
+    textI.value = "";
+    note("");
+    clearPhoto();
+    body.hidden = false;
+    done.hidden = true;
+    sendB.disabled = false;
+    sendB.textContent = "إرسال";
+    sh.hidden = false;
+    setTimeout(function () { try { textI.focus(); } catch (e) {} }, 80);
+  }
+
+  function close() {
+    sh.hidden = true;
+    note("");
+    clearPhoto();
+    textI.value = "";
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+  }
+
+  function sending(on) {
+    busy = !!on;
+    sendB.disabled = busy;
+    sendB.textContent = busy ? "بنبعت…" : "إرسال";
+  }
+
+  function send() {
+    if (busy) return;
+    var tx = textI.value.trim();
+    var ph = digits(phoneI.value) || knownPhone();
+    var nm = nameI.value.trim() || get(KN);
+    if (ph.length < 9) { note("اكتب رقم تليفونك صح."); phoneI.hidden = false; try { phoneI.focus(); } catch (e) {} return; }
+    if (!tx && !photoB64) { note("اكتب رسالتك أو حط صورة."); try { textI.focus(); } catch (e) {} return; }
+    note("");
+    sending(true);
+    var chain = Promise.resolve(null);
+    if (tx) chain = chain.then(function () { return api({ action: "message", name: nm, phone: ph, text: tx }); })
+      .then(function (d) { if (!d || d.ok !== true) throw new Error("bad"); return d; });
+    if (photoB64) {
+      var b64 = photoB64;
+      chain = chain.then(function () {
+        return fetch(EP, {
+          method: "POST", redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "imgup", phone: ph, name: nm, mime: "image/jpeg", data: b64 })
+        }).then(function (r) { return r.text(); }).then(function (t) {
+          var d = JSON.parse(t);
+          if (!d || d.ok !== true || !d.id) throw new Error("bad");
+          return d.id;
+        });
+      }).then(function (id) { return api({ action: "message", name: nm, phone: ph, text: "[img] " + id }); })
+        .then(function (d) { if (!d || d.ok !== true) throw new Error("bad"); return d; });
+    }
+    chain.then(function (d) {
+      set(KP, ph);
+      if (nm) set(KN, nm);
+      if (d && d.tok) set(TK, d.tok);
+      sending(false);
+      body.hidden = true;
+      done.hidden = false;
+    }).catch(function () {
+      sending(false);
+      note("مش قادر أبعت دلوقتي — جرب تاني.");
+    });
+  }
+
+  if (btn) btn.addEventListener("click", open);
+  if (ov) ov.addEventListener("click", close);
+  if (xb) xb.addEventListener("click", close);
+  if (okb) okb.addEventListener("click", close);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sh.hidden) close(); });
+  if (picB && fileI) {
+    picB.addEventListener("click", function () { fileI.click(); });
+    fileI.addEventListener("change", function () {
+      var f = fileI.files && fileI.files[0];
+      fileI.value = "";
+      if (!f) return;
+      note("بنجهز الصورة…");
+      compress(f, function (b64) {
+        note("");
+        if (!b64) { note("مش قادر أقرا الصورة."); return; }
+        photoB64 = b64;
+        thumb.src = "data:image/jpeg;base64," + b64;
+        thumbWrap.hidden = false;
+      });
+    });
+  }
+  if (thumbX) thumbX.addEventListener("click", function () { clearPhoto(); note(""); });
+  if (sendB) sendB.addEventListener("click", send);
+})();
+</script>
 
 </body>
 </html>
