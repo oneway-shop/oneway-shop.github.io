@@ -1702,6 +1702,20 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
       return /^01[0-9]{9}$/.test(p) ? p : "";
     } catch (e) { return ""; }
   }
+  /* زيارة: جهاز فتح الموقع من غير تثبيت. بتتحسب مرة واحدة للجهاز، ولو ثبت بعدها بتتشال من الزيارات. */
+  function recordVisit() {
+    var id = deviceId();
+    if (!id) return;
+    try { if (localStorage.getItem("oneway-installed-v1") === "1") return; } catch (e) {}
+    try { if (localStorage.getItem("oneway-visit-sent-v1") === id) return; } catch (e) {}
+    fetch(INSTALL_EP + "?action=visit&device=" + encodeURIComponent(id) + "&platform=" + encodeURIComponent(platformName()), { method: "GET", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+      try {
+        var d = JSON.parse(t);
+        if (d && d.ok) { try { localStorage.setItem("oneway-visit-sent-v1", id); } catch (e) {} }
+      } catch (e) {}
+    }).catch(function () {});
+  }
+
   /* one row per device: the install is sent once, and the logged-in phone rides along.
      if the row went in before he logged in, the phone is sent once more so it can attach. */
   function recordInstall() {
@@ -1776,6 +1790,8 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
   function installSupported() { return ("onbeforeinstallprompt" in window); }
 
   if (isStandalone()) recordInstall();
+  else if ("requestIdleCallback" in window) requestIdleCallback(recordVisit, { timeout: 3000 });
+  else setTimeout(recordVisit, 1500);
 
   function installRow() {
     if (isStandalone() || justInstalled) {
