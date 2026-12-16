@@ -811,7 +811,8 @@
             '<button type="button" class="seg__btn" data-act="print" data-v="1">طباعة على ذوقك</button>' +
             '<button type="button" class="seg__btn" data-act="prints">مقترحات طباعة</button>' +
           '</div>' +
-'<p class="printcard__note">لو عندك تصميم معين ابعتهولنا في الرسايل - ' + (printFeeOf(p) === 0 ? "الطباعة مجانية على القطعة" : "الطباعة بتضيف " + printFeeOf(p) + " ج.م على القطعة") + '</p>' +
+'<p class="printcard__note">لو عندك تصميم معين ابعتلنا الصورة في رسالة - ' + (printFeeOf(p) === 0 ? "الطباعة مجانية على القطعة" : "الطباعة بتضيف " + printFeeOf(p) + " ج.م على القطعة") + '</p>' +
+        '<button class="printmsg" type="button" data-owmsg-open><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 5.6h15.6v9.6H9.4l-3.9 3.2v-3.2H4.2z"/><path d="M8 9.2h8M8 12h5"/></svg>رسالة</button>' +
         '</section>' +
 
         '<div class="buybar">' +
