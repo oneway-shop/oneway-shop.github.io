@@ -614,7 +614,7 @@
       return;
     }
     showView("home");
-    if (h === "#collection" || h === "#hoodies" || h === "#pants") {
+    if (h === "#collection" || h === "#hoodies" || h === "#pants" || h === "#prints") {
       var target = $(h.slice(1)) || $("collection");
       if (target) setTimeout(function () { target.scrollIntoView({ block: "start" }); }, 30);
     }
@@ -694,9 +694,10 @@
             '</span>' +
             '<span class="printcard__tag">حسب الطلب</span>' +
           '</div>' +
-          '<div class="seg" id="ppPrint">' +
+          '<div class="seg seg--three" id="ppPrint">' +
             '<button type="button" class="seg__btn" data-act="print" data-v="0">من غير طباعة</button>' +
             '<button type="button" class="seg__btn" data-act="print" data-v="1">طباعة على ذوقك</button>' +
+            '<button type="button" class="seg__btn" data-act="prints">مقترحات طباعة</button>' +
           '</div>' +
 '<p class="printcard__note">لو عندك تصميم معين ابعتهولنا في الرسايل - ' + (printFeeOf(p) === 0 ? "الطباعة مجانية على القطعة" : "الطباعة بتضيف " + printFeeOf(p) + " ج.م على القطعة") + '</p>' +
         '</section>' +
@@ -1202,6 +1203,9 @@
     var act = el.getAttribute("data-act");
 
     if (act === "back") { history.length > 1 ? history.back() : (location.hash = "#/"); return; }
+
+    /* the third print choice is not a selection: it opens the gallery section on the home page */
+    if (act === "prints") { location.hash = "#prints"; return; }
 
     if (act === "prepay") {
       checkout.prepay = el.getAttribute("data-v") === "1";
