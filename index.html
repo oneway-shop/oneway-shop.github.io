@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-build="v88">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1006,41 +1006,27 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   });
 })();
 </script>
-<!-- update handling below -->
-<div id="updBar" hidden style="position:fixed;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;background:#5B1220;color:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 10px 26px -16px rgba(0,0,0,.6);font-size:13.5px">
-  <span style="flex:1">فيه تحديث جديد للموقع</span>
-  <button id="updBtn" type="button" style="border:0;border-radius:999px;background:#f7f1ea;color:#5B1220;font-family:inherit;font-weight:800;font-size:13px;padding:8px 16px">تحديث</button>
-  <button id="updX" type="button" aria-label="إغلاق" style="border:0;background:transparent;color:#fff;font-size:18px;line-height:1;padding:2px 4px">×</button>
-</div>
+
 <script>
+/* a new build installs, takes over by itself and the page reloads once: no button, no manual refresh,
+   for the browser tab and for an app opened from the home screen alike */
 (function () {
   if (!("serviceWorker" in navigator)) return;
-  var bar = document.getElementById("updBar"), btn = document.getElementById("updBtn"), x = document.getElementById("updX");
-  var waiting = null, hadController = !!navigator.serviceWorker.controller;
-  function showBar(w) { waiting = w || null; if (bar) bar.hidden = false; }
-  function hideBar() { waiting = null; if (bar) bar.hidden = true; }
-  if (x) x.addEventListener("click", function () { hideBar(); });
-  if (btn) btn.addEventListener("click", function () {
-    if (waiting) waiting.postMessage({ type: "SKIP_WAITING" });
-    setTimeout(function () { location.reload(); }, 300);
-  });
-  navigator.serviceWorker.addEventListener("controllerchange", function () {
-    if (!hadController) { hadController = true; return; }
-    showBar(null);
-  });
-  navigator.serviceWorker.register("sw.js").then(function (reg) {
-    if (reg.waiting && navigator.serviceWorker.controller) showBar(reg.waiting);
+  function take(w) { if (w) { try { w.postMessage({ type: "SKIP_WAITING" }); } catch (e) {} } }
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+    if (reg.waiting && navigator.serviceWorker.controller) take(reg.waiting);
     reg.addEventListener("updatefound", function () {
       var nw = reg.installing;
       if (!nw) return;
       nw.addEventListener("statechange", function () {
-        if (nw.state === "installed" && navigator.serviceWorker.controller) showBar(reg.waiting || nw);
+        if (nw.state === "installed" && navigator.serviceWorker.controller) take(nw);
       });
     });
-    setInterval(function () {
-      reg.update().catch(function () {});
-      if (bar && !bar.hidden && !waiting && !reg.waiting) hideBar();
-    }, 60000);
+    var check = function () { reg.update().catch(function () {}); };
+    check();
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+    window.addEventListener("focus", check);
+    setInterval(check, 30 * 60 * 1000);
   }).catch(function () {});
 })();
 </script>
