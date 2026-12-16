@@ -1500,7 +1500,8 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         vto = (d && d.to) ? String(d.to) : (email || "");   /* the address the endpoint used for this send */
         vmode = m; vneedEmail = false; vcodeErr = "";
         vresendAt = Date.now() + 60000;
-        page = "code"; render();
+        saveCodeState();
+        go("code");
         startCodeTimer();
         return true;
       }
@@ -1611,6 +1612,26 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   /* the email-code screen: phone waiting for a code, the account it will unlock, and when a resend is allowed */
   var vphone = "", vnote = "", vpending = null, vneedEmail = false, vcodeErr = "", vresendAt = 0, vcodeTimer = null;
   var vmode = "", vmail = "", vnewmail = "", vchstep = 0, vcodeUsed = "", vchDone = false, vAddAcct = false, vto = "";
+  var CODE_KEY = "oneway-code-v1";
+  /* a refresh must not lose the confirmation screen: the flow, the address and the resend timer are kept */
+  function saveCodeState() {
+    try {
+      localStorage.setItem(CODE_KEY, JSON.stringify({
+        mode: vmode, to: vto, mail: vmail, newmail: vnewmail, pending: vpending,
+        phone: vphone, note: vnote, resendAt: vresendAt, chstep: vchstep
+      }));
+    } catch (e) {}
+  }
+  function clearCodeState() { try { localStorage.removeItem(CODE_KEY); } catch (e) {} }
+  function restoreCodeState() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(CODE_KEY) || "null"); } catch (e) { s = null; }
+    if (!s) return false;
+    vmode = s.mode || ""; vto = s.to || ""; vmail = s.mail || ""; vnewmail = s.newmail || "";
+    vpending = s.pending || null; vphone = s.phone || ""; vnote = s.note || "";
+    vresendAt = Number(s.resendAt) || 0; vchstep = Number(s.chstep) || 0;
+    return true;
+  }
   var vlastEmail = "", vlastMode = "", vlastPhone = null;
   window.addEventListener("beforeinstallprompt", function (e) {
     try { e.preventDefault(); } catch (err) {}
@@ -2125,6 +2146,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       api(vq).then(function (d) {
         if (d && d.ok === true) {
           vcodeUsed = code;
+          clearCodeState();
           if (vmode === "forgot") { page = "setpass"; render(); return; }
           if (vmode === "chold") { vchstep = 2; page = "chemail"; render(); return; }
           if (vmode === "chnew") { commitNewEmail(); return; }
@@ -2308,7 +2330,11 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     get: get,
     page: function (p) { go(p); }
   };
+  var hp0 = hashPage();
+  if (hp0 !== null) page = hp0;
+  if (page === "code") restoreCodeState();
   render();
+  if (page === "code") startCodeTimer();
   window.addEventListener("hashchange", function () {
     var hp = hashPage();
     if (hp === null) return;
