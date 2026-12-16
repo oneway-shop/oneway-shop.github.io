@@ -1574,7 +1574,7 @@
     var footLine = document.querySelector(".foot__line");
     if (footLine) footLine.innerHTML = html;
 
-    [["instagram", "instagram"], ["tiktok", "tiktok"], ["facebook", "facebook"], ["whatsapp_channel", "whatsapp"]]
+    [["instagram", "instagram"], ["tiktok", "tiktok"], ["facebook", "facebook"]]
       .forEach(function (pair) {
         var a = document.querySelector('.foot__link[data-site="' + pair[1] + '"]');
         var v = siteText(pair[0]);
