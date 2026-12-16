@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="v102">
+<html lang="ar" dir="rtl" data-build="v103">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -459,7 +459,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=102" defer></script>
+<script src="assets/js/app.js?v=103" defer></script>
 
 
 
@@ -1269,7 +1269,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 
   function tplLogin(a) {
     a = a || {};
-    return '<div class="acct__intro"><p>سجّل الدخول بالإيميل وكلمة السر بتوعك. أول مرة بس هيطلب كود على الإيميل، وبعد كده بيدخلك على طول.</p></div>' +
+    return '<div class="acct__intro"><p>سجّل الدخول بالإيميل وكلمة السر بتوعك.</p></div>' +
       '<div class="acct__form">' +
         '<label class="field"><span class="field__label">الإيميل</span>' +
           '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="lemail" value="' + esc(a.email) + '" placeholder="name@mail.com" dir="ltr">' +
@@ -1392,7 +1392,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       vmode = ""; vchstep = 0;
       page = "personal"; render(); syncHash(page);
       var box = document.getElementById("err-email");
-      if (box) { box.hidden = false; box.textContent = (e4 === "unverified") ? "الكود خلص وقته — ارجع وابدأ من الأول." : "الإيميل الجديد ماتسجلش — جرب تاني بعد لحظة."; }
+      if (box) { box.hidden = false; box.textContent = "الإيميل الجديد ماتسجلش — جرب تاني بعد لحظة."; }
     }).catch(function () {
       vmode = ""; vchstep = 0;
       page = "personal"; render(); syncHash(page);
@@ -1987,7 +1987,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       api("action=resetpass&email=" + encodeURIComponent(vmail) + "&pass=" + encodeURIComponent(npv)).then(function (d) {
         if (!(d && d.ok === true)) {
           var e3 = (d && (d.error || d.err)) || "";
-          spFail(e3 === "unverified" ? "الكود خلص وقته — ارجع وابعت كود جديد." : "مش قادرين نغيّر كلمة السر دلوقتي — جرب تاني بعد لحظة.");
+          spFail("مش قادرين نغيّر كلمة السر دلوقتي — جرب تاني بعد لحظة.");
           return;
         }
         return api("action=login&email=" + encodeURIComponent(vmail) + "&pass=" + encodeURIComponent(npv)).then(function (d2) {
