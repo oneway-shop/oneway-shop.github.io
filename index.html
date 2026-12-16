@@ -110,6 +110,12 @@
 .acct__avaBtn { border:0; background:transparent; color:var(--burgundy); font-family:inherit; font-size:13px; font-weight:800; padding:2px 6px; }
 .acct__avaBtn:disabled { color:var(--muted-soft); }
 .acct__avaFile { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  /* الصورة بحجم كبير عند الضغط عليها */
+  [data-ava-box] { cursor:zoom-in; }
+  .avaLb { position:fixed; inset:0; z-index:9000; background:rgba(24,10,16,.88); display:flex; align-items:center; justify-content:center; padding:18px; }
+  .avaLb[hidden] { display:none; }
+  .avaLb img { max-width:92vw; max-height:82vh; width:auto; height:auto; border-radius:16px; background:#fff; box-shadow:0 18px 50px rgba(0,0,0,.5); }
+  .avaLb__x { position:absolute; top:14px; inset-inline-end:14px; width:42px; height:42px; border:0; border-radius:50%; background:rgba(255,255,255,.94); color:#5b1b2b; font-size:22px; line-height:1; display:grid; place-items:center; font-family:inherit; }
 .acct__name { font-size:16.5px; font-weight:800; color:var(--ink); }
 .acct__sub { font-size:12.5px; color:var(--muted); margin-top:3px; }
 .acct__sec { font-size:12px; font-weight:800; color:var(--muted); margin:18px 6px 8px; }
@@ -1506,6 +1512,43 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
     }
     return '<div class="' + cls + '" data-ava-box><img data-ava alt="صورتك" hidden><span data-ava-ini>' + ini + '</span></div>';
   }
+
+  /* الضغط على الصورة يفتحها بحجم كبير، والضغط في أي مكان أو زر الإغلاق يقفلها */
+  function avaLbEl() {
+    var d = document.getElementById("avaLb");
+    if (d) return d;
+    d = document.createElement("div");
+    d.id = "avaLb";
+    d.className = "avaLb";
+    d.hidden = true;
+    d.innerHTML = '<button class="avaLb__x" type="button" aria-label="إغلاق">×</button><img alt="صورتك">';
+    body.appendChild(d);
+    d.addEventListener("click", avaLbClose);
+    return d;
+  }
+  function avaLbOpen(src) {
+    if (!src) return;
+    var d = avaLbEl();
+    d.querySelector("img").src = src;
+    d.hidden = false;
+    document.documentElement.style.overflow = "hidden";
+  }
+  function avaLbClose() {
+    var d = document.getElementById("avaLb");
+    if (!d || d.hidden) return;
+    d.hidden = true;
+    d.querySelector("img").removeAttribute("src");
+    document.documentElement.style.overflow = "";
+  }
+  document.addEventListener("click", function (ev) {
+    var box = ev.target && ev.target.closest ? ev.target.closest("[data-ava-box]") : null;
+    if (!box) return;
+    var im = box.querySelector("img[data-ava]");
+    if (!im || im.hidden || !im.src || im.src.indexOf("data:") !== 0) return;
+    ev.preventDefault(); ev.stopPropagation();
+    avaLbOpen(im.src);
+  }, true);
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") avaLbClose(); });
 
   function avaApi(qs) {
     return fetch(AVA_EP + "?" + qs + "&_=" + Date.now(), { method: "GET", cache: "no-store", redirect: "follow" })
