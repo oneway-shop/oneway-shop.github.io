@@ -1657,6 +1657,53 @@
     return first;
   }
 
+  /* a slim drag bar for the gallery: it follows the page scroll and can be dragged to move down */
+  function initPrintBar() {
+    if (document.getElementById("owPrintBar")) return;
+    var st = document.createElement("style");
+    st.textContent =
+      "#owPrintBar{position:fixed;top:0;left:0;width:7px;height:100%;z-index:70;display:none;pointer-events:none}" +
+      "#owPrintBar.act{display:block}" +
+      "#owPrintBar b{position:absolute;left:1px;width:5px;border-radius:4px;pointer-events:auto;cursor:grab;" +
+      "background:linear-gradient(180deg,#8c2333,#5b1220);box-shadow:0 1px 5px rgba(91,18,32,.45);min-height:46px;opacity:.9}";
+    document.head.appendChild(st);
+    var bar = document.createElement("div");
+    bar.id = "owPrintBar";
+    bar.innerHTML = "<b></b>";
+    document.body.appendChild(bar);
+    var thumb = bar.firstChild, dragging = false, startY = 0, startScroll = 0;
+    function maxScroll() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+    function sync() {
+      var vp = document.getElementById("view-prints");
+      var on = !!(vp && !vp.hidden && maxScroll() > 40);
+      if (on !== bar.classList.contains("act")) bar.classList.toggle("act", on);
+      if (!on) return;
+      var h = window.innerHeight, total = document.documentElement.scrollHeight;
+      var th = Math.max(46, Math.round(h * h / total));
+      thumb.style.height = th + "px";
+      var p = maxScroll() ? (window.pageYOffset / maxScroll()) : 0;
+      thumb.style.top = Math.round(p * (h - th)) + "px";
+    }
+    function pt(e) { return e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY; }
+    thumb.addEventListener("mousedown", function (e) { dragging = true; startY = pt(e); startScroll = window.pageYOffset; e.preventDefault(); });
+    thumb.addEventListener("touchstart", function (e) { dragging = true; startY = pt(e); startScroll = window.pageYOffset; e.preventDefault(); }, { passive: false });
+    function move(e) {
+      if (!dragging) return;
+      var h = window.innerHeight, th = thumb.offsetHeight, span = (h - th) || 1;
+      window.scrollTo(0, startScroll + (pt(e) - startY) * maxScroll() / span);
+      e.preventDefault();
+    }
+    function up() { dragging = false; }
+    window.addEventListener("mousemove", move);
+    window.addEventListener("touchmove", move, { passive: false });
+    window.addEventListener("mouseup", up);
+    window.addEventListener("touchend", up);
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    setInterval(sync, 700);
+    sync();
+  }
+
   function loadProducts() {
     sourceUrls().then(function (urls) {
       var productsUrl = urls[0] || "";
@@ -1961,6 +2008,7 @@
   if (pendingOrder()) showPendingBar();
   route();
   loadProducts();
+  initPrintBar();
 })();
 
 /* ---- footer: unique visitors count ---- */
