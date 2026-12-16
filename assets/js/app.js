@@ -1618,6 +1618,45 @@
     return net;
   }
 
+  /* the gallery keeps the last set it managed to read: a dropped connection shows the saved
+     photos instead of falling back to the 18 built-in ones, and it refills when the net returns */
+  function loadPrints(url) {
+    if (!url) return Promise.resolve("");
+    var key = "oneway-csv:" + url, saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { saved = null; }
+    function paint(text) { if (text) paintPrintsRows(csvRows(text)); }
+    if (saved && saved.text) paint(saved.text);
+    function attempt(n) {
+      return fetch(url, { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error("sheet " + r.status); return r.text(); })
+        .then(function (text) {
+          if (!text) throw new Error("empty");
+          try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), text: text })); } catch (e) {}
+          if (!saved || text !== saved.text) paint(text);
+          return text;
+        })
+        .catch(function () {
+          if (n < 1) return new Promise(function (ok) { setTimeout(ok, 900); }).then(function () { return attempt(n + 1); });
+          return saved && saved.text ? saved.text : "";
+        });
+    }
+    var first = attempt(0);
+    if (!window.__owPrintsBack) {
+      window.__owPrintsBack = 1;
+      window.addEventListener("online", function () {
+        fetch(url, { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.text() : ""; })
+          .then(function (text) {
+            if (!text) return;
+            try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), text: text })); } catch (e) {}
+            paint(text);
+          })
+          .catch(function () {});
+      });
+    }
+    return first;
+  }
+
   function loadProducts() {
     sourceUrls().then(function (urls) {
       var productsUrl = urls[0] || "";
@@ -1650,9 +1689,7 @@
         ? sheetGet(townsUrl, function (text) { applyTowns(csvRows(text)); })
         : Promise.resolve();
 
-      var prints = printsUrl
-        ? sheetGet(printsUrl, function (text) { paintPrintsRows(csvRows(text)); })
-        : Promise.resolve();
+      var prints = printsUrl ? loadPrints(printsUrl) : Promise.resolve();
 
       var products = live
         .then(function (text) {
