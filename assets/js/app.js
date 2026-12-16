@@ -553,14 +553,17 @@
     });
   }
 
+  var PRINTS_SEC = "مقترحات طباعة";   /* a section with no products: it opens the gallery instead */
+  var PRINTS_COVER = "assets/prints/print-01.webp";
+
   function renderCats() {
     var host = $("catsList");
     if (!host) return;
     host.innerHTML = sectionOrder().map(function (sec) {
-      var photo = sectionPhoto(sec);
+      var photo = sectionPhoto(sec) || (sec === PRINTS_SEC ? PRINTS_COVER : "");
       var ids = sectionProductIds(sec);
-      /* a section with a single product opens that product straight away */
-      var href = ids.length === 1 ? "#/p/" + ids[0] : "#/c/" + encodeURIComponent(sec);
+      /* a section with a single product opens that product straight away; the prints section opens the gallery */
+      var href = sec === PRINTS_SEC ? "#prints" : (ids.length === 1 ? "#/p/" + ids[0] : "#/c/" + encodeURIComponent(sec));
       return '<a class="catcard" href="' + href + '">' +
         '<div class="catcard__media">' + (photo ? '<img src="' + fastPhoto((photo || "").replace("sz=w1000", "sz=w800")) + '" alt="" width="760" height="1000" decoding="async">' : '') + '</div>' +
         '<div class="catcard__body"><h3>' + esc(sec) + '</h3>' +
@@ -600,7 +603,11 @@
     }
     if (h === "#/cats") { renderCats(); showView("cats"); window.scrollTo(0, 0); return; }
     var mc = h.match(/^#\/c\/(.+)$/);
-    if (mc) { renderCat(decodeURIComponent(mc[1])); showView("cat"); window.scrollTo(0, 0); return; }
+    if (mc) {
+      var sname = decodeURIComponent(mc[1]);
+      if (sname === PRINTS_SEC) { location.hash = "#prints"; return; }
+      renderCat(sname); showView("cat"); window.scrollTo(0, 0); return;
+    }
     if (h === "#/cart") {
       renderCart();
       showView("cart");
