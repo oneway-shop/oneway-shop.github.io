@@ -885,6 +885,9 @@
       return;
     }
 
+    /* the third print button is not a choice: it opens the gallery */
+    if (act === "prints") { location.hash = "#prints"; return; }
+
     if (act === "print") {
       state.print = el.getAttribute("data-v") === "1";
       paintProduct();
