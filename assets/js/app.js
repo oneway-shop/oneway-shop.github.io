@@ -1664,11 +1664,12 @@
     st.textContent =
       "html.ow-nosb{scrollbar-width:none;-ms-overflow-style:none}" +
       "html.ow-nosb::-webkit-scrollbar{width:0;height:0}" +
-      "#owPrintBar{position:fixed;top:0;right:0;width:9px;height:100%;z-index:70;display:none;pointer-events:none;" +
-      "background:rgba(91,18,32,.07);border-radius:9px 0 0 9px}" +
+      "#owPrintBar{position:fixed;top:0;right:0;width:13px;height:100%;z-index:70;display:none;pointer-events:none;" +
+      "background:rgba(91,18,32,.10);border-radius:13px 0 0 13px}" +
       "#owPrintBar.act{display:block}" +
-      "#owPrintBar b{position:absolute;right:2px;width:5px;border-radius:4px;pointer-events:auto;cursor:grab;" +
-      "background:linear-gradient(180deg,#8c2333,#5b1220);box-shadow:0 1px 5px rgba(91,18,32,.45);min-height:46px;opacity:.92}";
+      "#owPrintBar b{position:absolute;right:3px;width:7px;border-radius:5px;pointer-events:auto;cursor:grab;" +
+      "background:linear-gradient(180deg,#a12b3d,#5b1220);box-shadow:0 1px 6px rgba(91,18,32,.5);min-height:56px}" +
+      "#owPrintBar b:active{cursor:grabbing;background:#5b1220}";
     document.head.appendChild(st);
     var bar = document.createElement("div");
     bar.id = "owPrintBar";
@@ -1685,7 +1686,7 @@
       }
       if (!on) return;
       var h = window.innerHeight, total = document.documentElement.scrollHeight;
-      var th = Math.max(46, Math.round(h * h / total));
+      var th = Math.max(56, Math.round(h * h / total));
       thumb.style.height = th + "px";
       var p = maxScroll() ? (window.pageYOffset / maxScroll()) : 0;
       thumb.style.top = Math.round(p * (h - th)) + "px";
