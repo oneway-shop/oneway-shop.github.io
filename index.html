@@ -1448,10 +1448,11 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     var resend = left > 0
       ? '<button class="acct__link" type="button" id="acctResend" disabled>ابعت الكود تاني (' + left + ')</button>'
       : '<button class="acct__link" type="button" id="acctResend">ابعت الكود تاني</button>';
-    var msg = "بعتنالك كود على الإيميل" + (vnote ? " — " + esc(vnote) : "") + ". اكتبه هنا عشان نأكد حسابك.";
-    if (vmode === "forgot") msg = "بعتنالك كود على " + esc(vmail) + ". اكتبه هنا عشان تكتب كلمة سر جديدة.";
-    else if (vmode === "chold") msg = "بعتنالك كود على إيميلك الحالي. اكتبه هنا عشان نتأكد إنه بتاعك.";
-    else if (vmode === "chnew") msg = "بعتنالك كود على " + esc(vnewmail) + ". اكتبه هنا عشان نغيّر الإيميل.";
+    var vaddr = vto ? esc(vto) : "";
+    var msg = "بعتنالك كود على " + (vaddr || "الإيميل") + (vnote ? " — " + esc(vnote) : "") + ". اكتبه هنا عشان نأكد حسابك.";
+    if (vmode === "forgot") msg = "بعتنالك كود على " + (vaddr || esc(vmail)) + ". اكتبه هنا عشان تكتب كلمة سر جديدة.";
+    else if (vmode === "chold") msg = "بعتنالك كود على " + (vaddr || "إيميلك الحالي") + ". اكتبه هنا عشان نتأكد إنه بتاعك.";
+    else if (vmode === "chnew") msg = "بعتنالك كود على " + (vaddr || esc(vnewmail)) + ". اكتبه هنا عشان نغيّر الإيميل.";
     var head = '<div class="acct__intro"><p>' + msg + '</p></div>';
     if (vneedEmail) {
       return head +
@@ -1496,6 +1497,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     vlastEmail = email || ""; vlastMode = m; vlastPhone = ph;
     return api(qs).then(function (d) {
       if (d && d.ok === true) {
+        vto = (d && d.to) ? String(d.to) : (email || "");   /* the address the endpoint used for this send */
         vmode = m; vneedEmail = false; vcodeErr = "";
         vresendAt = Date.now() + 60000;
         page = "code"; render();
@@ -1608,7 +1610,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 
   /* the email-code screen: phone waiting for a code, the account it will unlock, and when a resend is allowed */
   var vphone = "", vnote = "", vpending = null, vneedEmail = false, vcodeErr = "", vresendAt = 0, vcodeTimer = null;
-  var vmode = "", vmail = "", vnewmail = "", vchstep = 0, vcodeUsed = "", vchDone = false, vAddAcct = false;
+  var vmode = "", vmail = "", vnewmail = "", vchstep = 0, vcodeUsed = "", vchDone = false, vAddAcct = false, vto = "";
   var vlastEmail = "", vlastMode = "", vlastPhone = null;
   window.addEventListener("beforeinstallprompt", function (e) {
     try { e.preventDefault(); } catch (err) {}
