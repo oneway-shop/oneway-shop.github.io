@@ -768,7 +768,9 @@
     if (refs.printCard) refs.printCard.hidden = printedColour;
 
     Array.prototype.forEach.call(refs.print.querySelectorAll("button"), function (b) {
-      var v = b.getAttribute("data-v") === "1";
+      var dv = b.getAttribute("data-v");
+      if (dv === null) { b.setAttribute("aria-pressed", "false"); return; }   /* the gallery button is not a choice */
+      var v = dv === "1";
       b.setAttribute("aria-pressed", v === state.print ? "true" : "false");
     });
 
