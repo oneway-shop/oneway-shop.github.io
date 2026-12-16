@@ -1668,16 +1668,29 @@
       "background:rgba(91,18,32,.10);border-radius:13px 0 0 13px}" +
       "#owPrintBar.act{display:block}" +
       "#owPrintBar b{position:absolute;right:3px;width:7px;border-radius:5px;pointer-events:auto;cursor:grab;height:90px;" +
-      "background:linear-gradient(180deg,#a12b3d,#5b1220);box-shadow:0 1px 6px rgba(91,18,32,.5);min-height:56px}" +
+      "background:linear-gradient(180deg,#a12b3d,#5b1220);box-shadow:0 1px 6px rgba(91,18,32,.5);" +
+      "touch-action:none;-webkit-user-select:none;user-select:none;will-change:top}" +
       "#owPrintBar b:active{cursor:grabbing;background:#5b1220}";
     document.head.appendChild(st);
     var bar = document.createElement("div");
     bar.id = "owPrintBar";
     bar.innerHTML = "<b></b>";
     document.body.appendChild(bar);
-    var thumb = bar.firstChild, dragging = false, startY = 0, startScroll = 0;
-    function maxScroll() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+    var thumb = bar.firstChild;
+    var dragging = false, grabY = 0;
+
+    function scroller() { return document.scrollingElement || document.documentElement; }
+    function maxScroll() { return Math.max(0, scroller().scrollHeight - window.innerHeight); }
+    function span() { return Math.max(1, window.innerHeight - thumb.offsetHeight); }
+    function jump(y) {
+      var s = scroller();
+      var prev = s.style.scrollBehavior;
+      s.style.scrollBehavior = "auto";
+      s.scrollTop = y;
+      if (prev !== "auto") s.style.scrollBehavior = prev;
+    }
     function sync() {
+      if (dragging) return;
       var vp = document.getElementById("view-prints");
       var on = !!(vp && !vp.hidden && maxScroll() > 40);
       if (on !== bar.classList.contains("act")) {
@@ -1685,26 +1698,43 @@
         document.documentElement.classList.toggle("ow-nosb", on);
       }
       if (!on) return;
-      var h = window.innerHeight;
-      var th = Math.min(90, Math.round(h * 0.25));
+      var h = window.innerHeight, th = Math.min(90, Math.round(h * 0.25));
       thumb.style.height = th + "px";
-      var p = maxScroll() ? (window.pageYOffset / maxScroll()) : 0;
+      var p = maxScroll() ? (scroller().scrollTop / maxScroll()) : 0;
       thumb.style.top = Math.round(p * (h - th)) + "px";
     }
-    function pt(e) { return e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY; }
-    thumb.addEventListener("mousedown", function (e) { dragging = true; startY = pt(e); startScroll = window.pageYOffset; e.preventDefault(); });
-    thumb.addEventListener("touchstart", function (e) { dragging = true; startY = pt(e); startScroll = window.pageYOffset; e.preventDefault(); }, { passive: false });
+    function moveTo(clientY) {
+      var s = span();
+      var top = clientY - grabY;
+      if (top < 0) top = 0;
+      if (top > s) top = s;
+      thumb.style.top = top + "px";
+      jump(top / s * maxScroll());
+    }
+    function down(e) {
+      dragging = true;
+      grabY = e.clientY - thumb.getBoundingClientRect().top;
+      e.preventDefault();
+      e.stopPropagation();
+      if (thumb.setPointerCapture) { try { thumb.setPointerCapture(e.pointerId); } catch (err) {} }
+    }
     function move(e) {
       if (!dragging) return;
-      var h = window.innerHeight, th = thumb.offsetHeight, span = (h - th) || 1;
-      window.scrollTo(0, startScroll + (pt(e) - startY) * maxScroll() / span);
       e.preventDefault();
+      moveTo(e.clientY);
     }
-    function up() { dragging = false; }
-    window.addEventListener("mousemove", move);
-    window.addEventListener("touchmove", move, { passive: false });
-    window.addEventListener("mouseup", up);
-    window.addEventListener("touchend", up);
+    function up(e) {
+      if (!dragging) return;
+      dragging = false;
+      if (thumb.releasePointerCapture) { try { thumb.releasePointerCapture(e.pointerId); } catch (err) {} }
+      sync();
+    }
+    thumb.addEventListener("pointerdown", down);
+    thumb.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    thumb.addEventListener("touchstart", function (e) { e.preventDefault(); }, { passive: false });
     window.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync);
     setInterval(sync, 700);
