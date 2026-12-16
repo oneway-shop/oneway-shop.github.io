@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="v96">
+<html lang="ar" dir="rtl" data-build="v98">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -454,7 +454,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=96" defer></script>
+<script src="assets/js/app.js?v=98" defer></script>
 
 
 
@@ -1253,8 +1253,11 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         '<label class="field"><span class="field__label">الإيميل</span>' +
           '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="email" value="' + esc(a.email) + '" placeholder="name@mail.com" dir="ltr">' +
           '<span class="field__err" id="err-email" hidden></span></label>' +
+        '<label class="field"><span class="field__label">كلمة السر</span>' +
+          '<input class="field__input" type="password" data-a="pass" value="" placeholder="٦ حروف أو أكتر" autocomplete="new-password" dir="ltr">' +
+          '<span class="field__err" id="err-pass" hidden></span></label>' +
         '<button class="btn btn--solid acct__btn" type="button" id="acctSave">التالي</button>' +
-        '<p class="acct__note">هنبعتلك كود على الإيميل تتأكد بيه، وبعدها تختار كلمة السر.</p>' +
+        '<p class="acct__note">كلمة السر دي هي اللي هتدخل بيها بعد كده مع الإيميل.</p>' +
         '<p class="acct__note">عندك حساب قبل كده؟ <button class="acct__link" type="button" id="acctToLogin">سجّل الدخول بالإيميل</button></p>' +
       '</div>';
   }
@@ -1276,14 +1279,32 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '</div>';
   }
 
-  function tplForgot() {
-    return '<div class="acct__intro"><p>اكتب الإيميل اللي سجلت بيه، وهنبعتلك كود عليه، وبعد ما تتأكد منه تكتب كلمة سر جديدة.</p></div>' +
+  /* signing out asks for the password first: a stolen phone cannot drop the session */
+  function tplLogout(a) {
+    a = a || {};
+    if (!a.email) {
+      return '<div class="acct__intro"><p>تحب تخرج من حسابك؟</p></div>' +
+        '<div class="acct__form">' +
+          '<button class="btn btn--solid acct__btn" type="button" id="acctLogoutNow">اخرج</button>' +
+          '<p class="acct__note"><button class="acct__link" type="button" id="acctLogoutBack">رجوع</button></p>' +
+        '</div>';
+    }
+    return '<div class="acct__intro"><p>اكتب كلمة السر عشان نخرج من الحساب.</p></div>' +
       '<div class="acct__form">' +
-        '<label class="field"><span class="field__label">الإيميل</span>' +
-          '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="femail" value="" placeholder="name@mail.com" dir="ltr">' +
-          '<span class="field__err" id="err-femail" hidden></span></label>' +
-        '<button class="btn btn--solid acct__btn" type="button" id="acctForgotSend">ابعت الكود</button>' +
-        '<p class="acct__note"><button class="acct__link" type="button" data-go="login">رجوع لتسجيل الدخول</button></p>' +
+        '<div class="acct__card"><div class="acct__sub" dir="ltr" style="text-align:center">' + esc(a.email || "") + '</div></div>' +
+        '<label class="field"><span class="field__label">كلمة السر</span>' +
+          '<input class="field__input" type="password" data-a="outpass" value="" autocomplete="current-password" dir="ltr">' +
+          '<span class="field__err" id="err-outpass" hidden></span></label>' +
+        '<button class="btn btn--solid acct__btn" type="button" id="acctLogoutNow">اخرج</button>' +
+        '<p class="acct__note"><button class="acct__link" type="button" id="acctLogoutBack">رجوع</button></p>' +
+      '</div>';
+  }
+
+  function tplForgot() {
+    return '<div class="acct__intro"><p>لو نسيت كلمة السر، كلمنا في دردشة.</p></div>' +
+      '<div class="acct__form">' +
+        '<a class="btn btn--solid acct__btn" href="#/chat" style="text-decoration:none">افتح الرسايل</a>' +
+        '<p class="acct__note">ابعتلنا الإيميل اللي سجلت بيه، وهنبعتلك كلمة سر جديدة.</p>' +
       '</div>';
   }
 
@@ -1306,24 +1327,16 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 
   function tplChemail(a) {
     a = a || {};
-    if (vchstep !== 2 && !(a.email || "")) vchstep = 2;   /* no address on the account: nothing to verify first */
-    if (vchstep !== 2) {
-      return '<div class="acct__intro"><p>عشان نغيّر الإيميل، أول حاجة نتأكد إن الإيميل القديم بتاعك. هنبعت عليه كود.</p></div>' +
-        '<div class="acct__form">' +
-          '<div class="acct__card"><div class="acct__sub" dir="ltr" style="text-align:center">' + esc(a.email || "") + '</div></div>' +
-          '<button class="btn btn--solid acct__btn" type="button" id="acctChOld">ابعت الكود على الإيميل الحالي</button>' +
-          '<p class="acct__note">لو الإيميل القديم مش بتاعك أو مش فاكره، كلمنا على واتساب ونساعدك.</p>' +
-        '</div>';
-    }
-    var cintro = (a.email || "")
-      ? "تمام، الإيميل القديم اتأكد. اكتب الإيميل الجديد، وهنبعتله كود، وبعد ما تتأكد منه بيتغيّر."
-      : "اكتب الإيميل الجديد، وهنبعتله كود، وبعد ما تتأكد منه بيتغيّر.";
-    return '<div class="acct__intro"><p>' + cintro + '</p></div>' +
+    var cur = (a.email || "");
+    return '<div class="acct__intro"><p>' + (cur
+        ? "اكتب الإيميل الجديد، وهيتغيّر على حسابك على طول."
+        : "اكتب الإيميل اللي هتدخل بيه، وهيتسجل على حسابك على طول.") + '</p></div>' +
       '<div class="acct__form">' +
+        (cur ? '<div class="acct__card"><div class="acct__sub" dir="ltr" style="text-align:center">' + esc(cur) + '</div></div>' : "") +
         '<label class="field"><span class="field__label">الإيميل الجديد</span>' +
           '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="nemail" value="" placeholder="name@mail.com" dir="ltr">' +
           '<span class="field__err" id="err-nemail" hidden></span></label>' +
-        '<button class="btn btn--solid acct__btn" type="button" id="acctChNew">ابعت الكود على الإيميل الجديد</button>' +
+        '<button class="btn btn--solid acct__btn" type="button" id="acctChNew">احفظ الإيميل</button>' +
       '</div>';
   }
 
@@ -1339,6 +1352,21 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
              "&pass=" + encodeURIComponent(pass) +
              "&vcode=" + encodeURIComponent(vcodeUsed || "");
     return api(qs);
+  }
+
+  /* create the account from the password, store it on the device and open the profile */
+  function completeSignup(npv) {
+    return finishSignup(npv).then(function (d) {
+      if (!(d && d.ok === true)) return d;
+      var acc = vpending || {};
+      put({ first: d.first || acc.first || "", last: d.last || acc.last || "", phone: d.phone || acc.phone || vphone,
+            gov: d.gov || acc.gov || "", addr: d.addr || acc.addr || "", email: d.email || acc.email || "" });
+      clearCodeState();
+      vpending = null; vphone = ""; vnote = ""; vcodeUsed = ""; vmode = ""; vcodeErr = ""; vresendAt = 0; vSignupPass = "";
+      try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}
+      go("profile");
+      return d;
+    });
   }
 
   /* the new address is written only after both emails were verified */
@@ -1611,6 +1639,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   /* the email-code screen: phone waiting for a code, the account it will unlock, and when a resend is allowed */
   var vphone = "", vnote = "", vpending = null, vneedEmail = false, vcodeErr = "", vresendAt = 0, vcodeTimer = null;
   var vmode = "", vmail = "", vnewmail = "", vchstep = 0, vcodeUsed = "", vchDone = false, vAddAcct = false, vto = "";
+  var vSignupPass = "";   /* the password typed on the signup screen, used when the account is created */
   var CODE_KEY = "oneway-code-v1";
   /* a refresh must not lose the confirmation screen: the flow, the address and the resend timer are kept */
   function saveCodeState() {
@@ -1698,7 +1727,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '<button class="btn btn--ghost acct__btn" type="button" data-go="profile" style="margin-top:14px">رجوع لحسابك</button>';
   }
 
-  var TITLES = { gate: "حسابك", forgot: "نسيت كلمة السر", setpass: "كلمة السر", chemail: "تغيير الإيميل", signup: "حسابك", code: "تأكيد الإيميل", login: "تسجيل الدخول", profile: "حسابك", personal: "البيانات الشخصية", address: "العناوين", notifications: "الإشعارات", settings: "الإعدادات", feedback: "شاركنا رأيك", terms: "الشروط والأحكام", thanks: "شكراً" };
+  var TITLES = { logout: "تسجيل الخروج", gate: "حسابك", forgot: "نسيت كلمة السر", setpass: "كلمة السر", chemail: "تغيير الإيميل", signup: "حسابك", code: "تأكيد الإيميل", login: "تسجيل الدخول", profile: "حسابك", personal: "البيانات الشخصية", address: "العناوين", notifications: "الإشعارات", settings: "الإعدادات", feedback: "شاركنا رأيك", terms: "الشروط والأحكام", thanks: "شكراً" };
 
   /* a small eye inside each password field: tap shows the letters, tap again hides them */
   function wireEyes() {
@@ -1750,6 +1779,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     else if (p === "terms") body.innerHTML = tplTerms();
     else if (p === "code") body.innerHTML = tplCode();
     else if (p === "forgot") body.innerHTML = tplForgot();
+    else if (p === "logout") body.innerHTML = tplLogout(a);
     else if (p === "setpass") body.innerHTML = tplSetPass();
     else if (p === "chemail") body.innerHTML = tplChemail(a);
     else if (p === "thanks") body.innerHTML = tplThanks();
@@ -1900,14 +1930,32 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     if (bad) return;
 
     if (mode === "signup") {
+      if (pass.length < 6) { err("err-pass", "كلمة السر ٦ حروف أو أكتر"); return; }
       vpending = { first: first, last: last, phone: phone, gov: gov, addr: addr, email: email };
-      vphone = phone; vmode = "signup";
+      vphone = phone; vmode = "signup"; vSignupPass = pass;
       var sbtn = document.getElementById("acctSave");
-      if (sbtn) { sbtn.disabled = true; sbtn.textContent = "بنبعت الكود…"; }
-      sendCode(email, "signup", phone).then(function () {
-        var b2 = document.getElementById("acctSave");
-        if (b2) { b2.disabled = false; b2.textContent = "التالي"; }
-      });
+      var sbtnBack = function () { if (sbtn) { sbtn.disabled = false; sbtn.textContent = "التالي"; } };
+      if (sbtn) { sbtn.disabled = true; sbtn.textContent = "بنحفظ…"; }
+      api("action=signup&first=" + encodeURIComponent(first) + "&last=" + encodeURIComponent(last) +
+          "&phone=" + encodeURIComponent(phone) + "&gov=" + encodeURIComponent(gov) +
+          "&addr=" + encodeURIComponent(addr) + "&email=" + encodeURIComponent(email) +
+          "&pass=" + encodeURIComponent(pass)).then(function (d) {
+        if (d && d.ok === true && d.verified !== false) {
+          put({ first: d.first || first, last: d.last || last, phone: d.phone || phone, gov: d.gov || gov,
+                addr: d.addr || addr, email: d.email || email });
+          clearCodeState();
+          vpending = null; vphone = ""; vnote = ""; vmode = ""; vSignupPass = "";
+          try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}
+          go("profile");
+          return;
+        }
+        var e5 = (d && (d.error || d.err)) || "";
+        if (e5 === "bademail" || e5 === "badphone") { sbtnBack(); err("err-email", "راجع بياناتك تاني — الإيميل أو الرقم مش مظبوط."); return; }
+        if (e5 === "exists" || e5 === "dup" || e5 === "emailexists") { sbtnBack(); err("err-email", "الإيميل ده متسجل قبل كده — ادخل بيه من «عندي حساب»."); return; }
+        /* the server still wants a code for this signup: same screen as before */
+        sbtnBack();
+        sendCode(email, "signup", phone);
+      }).catch(function () { sbtnBack(); sendCode(email, "signup", phone); });
       return;
     }
 
@@ -2031,18 +2079,10 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         err("err-npass", m);
       };
       if (vmode === "signup") {
-        finishSignup(npv).then(function (d) {
+        completeSignup(npv).then(function (d) {
           if (!(d && d.ok === true)) {
             spFail((d && d.err && REASONS[d.err]) || "السيرفر ماسكش البيانات دلوقتي — جرب تاني بعد لحظة.");
-            return;
           }
-          var acc = vpending || {};
-          put({ first: d.first || acc.first || "", last: d.last || acc.last || "", phone: d.phone || acc.phone || vphone,
-                gov: d.gov || acc.gov || "", addr: d.addr || acc.addr || "", email: d.email || acc.email || "" });
-          clearCodeState();
-          vpending = null; vphone = ""; vnote = ""; vcodeUsed = ""; vmode = ""; vcodeErr = ""; vresendAt = 0;
-          try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}
-          go("profile");
         }).catch(function () { spFail("مقدرناش نحفظ — اتأكد من النت وجرب تاني."); });
         return;
       }
@@ -2069,7 +2109,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       return;
     }
     /* change email: verify the old address, then the new one, then write it */
-    if (t.closest("#acctChEmail")) { var accE = get() || {}; vmode = ""; vnewmail = ""; vcodeUsed = ""; vAddAcct = !accE.email; vchstep = (accE.email ? 1 : 2); go("chemail"); return; }
+    if (t.closest("#acctChEmail")) { var accE = get() || {}; vmode = ""; vnewmail = ""; vcodeUsed = ""; vAddAcct = !accE.email; vchstep = 2; go("chemail"); return; }
     if (t.closest("#acctChOld")) {
       var cob = t.closest("#acctChOld");
       if (cob.disabled) return;
@@ -2095,12 +2135,21 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         err("err-nemail", "الإيميل الجديد هو نفسه القديم — اكتب إيميل تاني.");
         return;
       }
-      cnb.disabled = true; cnb.textContent = "بنبعت…";
-      vnewmail = nemail; vmode = "chnew";
-      sendCode(nemail, "chnew", acc1.phone || vphone).then(function () {
-        var b = document.getElementById("acctChNew");
-        if (b) { b.disabled = false; b.textContent = "ابعت الكود على الإيميل الجديد"; }
-      });
+      cnb.disabled = true; cnb.textContent = "بنحفظ…";
+      var back = function () { var b = document.getElementById("acctChNew"); if (b) { b.disabled = false; b.textContent = "احفظ الإيميل"; } };
+      api("action=setemail&phone=" + encodeURIComponent(acc1.phone || vphone) + "&email=" + encodeURIComponent(nemail)).then(function (d) {
+        if (d && d.ok === true) {
+          acc1.email = nemail; put(acc1);
+          vnewmail = ""; vchstep = 0;
+          if (vAddAcct) { vAddAcct = false; vmail = nemail; vmode = "addpass"; go("setpass"); return; }
+          vchDone = true;
+          go("personal");
+          return;
+        }
+        var e6 = (d && (d.error || d.err)) || "";
+        back();
+        err("err-nemail", e6 === "bademail" ? "الإيميل مش مظبوط." : ((e6 === "taken" || e6 === "exists" || e6 === "dup") ? "الإيميل ده مستخدم على حساب تاني." : "مش قادرين نحفظ الإيميل دلوقتي — جرب تاني بعد لحظة."));
+      }).catch(function () { back(); err("err-nemail", "مقدرناش نحفظ — اتأكد من النت وجرب تاني."); });
       return;
     }
     if (t.closest("#acctToLogin")) { go("login"); return; }
@@ -2160,7 +2209,10 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
           if (vmode === "forgot") { page = "setpass"; render(); syncHash(page); return; }
           if (vmode === "chold") { vchstep = 2; page = "chemail"; render(); syncHash(page); return; }
           if (vmode === "chnew") { commitNewEmail(); return; }
-          if (vmode === "signup") { page = "setpass"; render(); syncHash(page); return; }
+          if (vmode === "signup") {
+            if (vSignupPass) { completeSignup(vSignupPass); return; }
+            page = "setpass"; render(); syncHash(page); return;
+          }
           var acc = vpending || {};
           put({ first: acc.first || "", last: acc.last || "", phone: acc.phone || vphone, gov: acc.gov || "", addr: acc.addr || "", email: acc.email || "" });
           vpending = null; vphone = ""; vnote = ""; vcodeErr = ""; vresendAt = 0; vneedEmail = false;
@@ -2284,7 +2336,29 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       }
       return;
     }
-    if (t.closest("#acctOut") || t.closest("#acctOut2")) { clear(); clearCodeState(); vmode = ""; vchstep = 0; vmail = ""; go("gate"); return; }
+    if (t.closest("#acctOut") || t.closest("#acctOut2")) { go("logout"); return; }
+    if (t.closest("#acctLogoutBack")) { go("profile"); return; }
+    if (t.closest("#acctLogoutNow")) {
+      var lgb = t.closest("#acctLogoutNow");
+      if (lgb.disabled) return;
+      var accL = get() || {};
+      var pin = body.querySelector('[data-a="outpass"]');
+      var pv2 = pin ? pin.value : "";
+      var outNow = function () { clear(); clearCodeState(); vmode = ""; vchstep = 0; vmail = ""; go("gate"); };
+      if (!accL.email) { outNow(); return; }               /* no address on the account: nothing to check */
+      clearErrs();
+      if (pv2.length < 6) { err("err-outpass", "اكتب كلمة السر"); return; }
+      lgb.disabled = true; lgb.textContent = "بنتأكد…";
+      api("action=login&email=" + encodeURIComponent(accL.email) + "&pass=" + encodeURIComponent(pv2)).then(function (d) {
+        if (d && d.ok === true) { outNow(); return; }
+        lgb.disabled = false; lgb.textContent = "اخرج";
+        err("err-outpass", "كلمة السر مش مظبوطة.");
+      }).catch(function () {
+        lgb.disabled = false; lgb.textContent = "اخرج";
+        err("err-outpass", "مقدرناش نتأكد — اتأكد من النت وجرب تاني.");
+      });
+      return;
+    }
     if (t.closest("#acctClear")) { clear(); clearCodeState(); vmode = ""; vchstep = 0; vmail = ""; go("gate"); return; }
     if (t.closest("#acctHelp")) {
       var msg = "مرحبًا، محتاج مساعدة في طلب";
