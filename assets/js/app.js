@@ -1667,7 +1667,7 @@
       "#owPrintBar{position:fixed;top:0;right:0;width:13px;height:100%;z-index:70;display:none;pointer-events:none;" +
       "background:rgba(91,18,32,.10);border-radius:13px 0 0 13px}" +
       "#owPrintBar.act{display:block}" +
-      "#owPrintBar b{position:absolute;right:3px;width:7px;border-radius:5px;pointer-events:auto;cursor:grab;height:33.333%;" +
+      "#owPrintBar b{position:absolute;right:3px;width:7px;border-radius:5px;pointer-events:auto;cursor:grab;height:90px;" +
       "background:linear-gradient(180deg,#a12b3d,#5b1220);box-shadow:0 1px 6px rgba(91,18,32,.5);min-height:56px}" +
       "#owPrintBar b:active{cursor:grabbing;background:#5b1220}";
     document.head.appendChild(st);
@@ -1686,7 +1686,7 @@
       }
       if (!on) return;
       var h = window.innerHeight;
-      var th = Math.round(h / 3);
+      var th = Math.min(90, Math.round(h * 0.25));
       thumb.style.height = th + "px";
       var p = maxScroll() ? (window.pageYOffset / maxScroll()) : 0;
       thumb.style.top = Math.round(p * (h - th)) + "px";
