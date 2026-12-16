@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="v103">
+<html lang="ar" dir="rtl" data-build="v104">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -459,7 +459,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=103" defer></script>
+<script src="assets/js/app.js?v=104" defer></script>
 
 
 
@@ -1341,6 +1341,9 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         '<label class="field"><span class="field__label">الإيميل الجديد</span>' +
           '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="nemail" value="" placeholder="name@mail.com" dir="ltr">' +
           '<span class="field__err" id="err-nemail" hidden></span></label>' +
+        '<label class="field"><span class="field__label">كلمة السر الحالية</span>' +
+          '<input class="field__input" type="password" data-a="cpass" value="" autocomplete="current-password" dir="ltr">' +
+          '<span class="field__err" id="err-cpass" hidden></span></label>' +
         '<button class="btn btn--solid acct__btn" type="button" id="acctChNew">احفظ الإيميل</button>' +
       '</div>';
   }
@@ -1865,6 +1868,9 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         var e5 = (d && (d.error || d.err)) || "";
         if (e5 === "bademail" || e5 === "badphone") { sbtnBack(); err("err-email", "راجع بياناتك تاني — الإيميل أو الرقم مش مظبوط."); return; }
         if (e5 === "exists" || e5 === "dup" || e5 === "emailexists") { sbtnBack(); err("err-email", "الإيميل ده متسجل قبل كده — ادخل بيه من «عندي حساب»."); return; }
+        if (e5 === "taken") { sbtnBack(); err("err-email", "الرقم ده مسجل قبل كده. ادخل بالإيميل وكلمة السر بتوعك من «عندي حساب»، ولو عايز تغيّر الإيميل اعملها من داخل حسابك."); return; }
+        if (e5 === "pass") { sbtnBack(); err("err-pass", "كلمة السر ٦ حروف أو أكتر"); return; }
+        if (e5 === "first" || e5 === "last") { sbtnBack(); err("err-first", "اكتب اسمك الأول واسم العيلة"); return; }
         sbtnBack();
         err("err-email", "مش قادرين نعمل الحساب دلوقتي — كلمنا في دردشة.");
       }).catch(function () { sbtnBack(); err("err-email", "مقدرناش نعمل الحساب — اتأكد من النت وجرب تاني."); });
@@ -1912,6 +1918,24 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         syncHash(page);
         pushEdit(qs, optimistic);
       };
+      /* a changed email goes through setemail with the current password: signup alone leaves it pending */
+      var prevEmail = String(((get() || {}).email) || "");
+      var mailChanged = !!(email && prevEmail && email.toLowerCase() !== prevEmail.toLowerCase());
+      if (mailChanged) {
+        if (!pass) { busy = false; doneBtn(); err("err-pass", "اكتب كلمة السر الحالية عشان نغيّر الإيميل."); return; }
+        api("action=setemail&phone=" + encodeURIComponent(phone) + "&pass=" + encodeURIComponent(pass) +
+            "&email=" + encodeURIComponent(email)).then(function (d) {
+          if (d && d.ok === true) { applyEdit(); return; }
+          busy = false; doneBtn();
+          var e7 = (d && (d.error || d.err)) || "";
+          err("err-pass", e7 === "nomatch" ? "كلمة السر مش مظبوطة." :
+            (e7 === "taken" ? "الإيميل ده مستخدم على حساب تاني." : "مش قادرين نغيّر الإيميل دلوقتي — جرب تاني بعد لحظة."));
+        }).catch(function () {
+          busy = false; doneBtn();
+          err("err-pass", "مقدرناش نغيّر الإيميل — اتأكد من النت وجرب تاني.");
+        });
+        return;
+      }
       /* a new password is only accepted when the current one really is his: the server checks it against the stored hash */
       if (newpass) {
         api("action=login&email=" + encodeURIComponent(email) + "&pass=" + encodeURIComponent(pass)).then(function (d) {
@@ -2013,8 +2037,11 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       if (cnb.disabled) return;
       var ninp2 = body.querySelector('[data-a="nemail"]');
       var nemail = ninp2 ? ninp2.value.trim() : "";
+      var pinp = body.querySelector('[data-a="cpass"]');
+      var cpass = pinp ? pinp.value : "";
       var acc1 = get() || {};
       clearErrs();
+      if (cpass.length < 6) { err("err-cpass", "اكتب كلمة السر الحالية"); return; }
       if (!emailOk(nemail)) { err("err-nemail", EMAIL_MSG); return; }
       if (nemail.toLowerCase() === String(acc1.email || "").toLowerCase()) {
         err("err-nemail", "الإيميل الجديد هو نفسه القديم — اكتب إيميل تاني.");
@@ -2022,7 +2049,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       }
       cnb.disabled = true; cnb.textContent = "بنحفظ…";
       var back = function () { var b = document.getElementById("acctChNew"); if (b) { b.disabled = false; b.textContent = "احفظ الإيميل"; } };
-      api("action=setemail&phone=" + encodeURIComponent(acc1.phone || vphone) + "&email=" + encodeURIComponent(nemail)).then(function (d) {
+      api("action=setemail&phone=" + encodeURIComponent(acc1.phone || vphone) + "&pass=" + encodeURIComponent(cpass) + "&email=" + encodeURIComponent(nemail)).then(function (d) {
         if (d && d.ok === true) {
           acc1.email = nemail; put(acc1);
           vnewmail = ""; vchstep = 0;
