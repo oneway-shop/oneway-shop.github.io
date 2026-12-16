@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="v100">
+<html lang="ar" dir="rtl" data-build="v101">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -459,7 +459,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=100" defer></script>
+<script src="assets/js/app.js?v=101" defer></script>
 
 
 
@@ -1467,105 +1467,19 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     '</div>';
   }
 
+  /* شاشة كود الإيميل اتشالت خلاص: مفيش كود بيتبعت ومفيش كود بي تتكتب.
+     أي مسار كان بيوصلها بقى بيقف هنا ويقول للعميل يكلمنا في الدردشة. */
   function tplCode() {
-    var left = Math.max(0, Math.ceil((vresendAt - Date.now()) / 1000));
-    var resend = left > 0
-      ? '<button class="acct__link" type="button" id="acctResend" disabled>ابعت الكود تاني (' + left + ')</button>'
-      : '<button class="acct__link" type="button" id="acctResend">ابعت الكود تاني</button>';
-    var vacc = {};
-    try { vacc = get() || {}; } catch (e) { vacc = {}; }
-    /* the address always shows: the send target, else the address this flow knows about */
-    var vknown = vto || vmail || vnewmail || (vpending && vpending.email) || vacc.email || vlastEmail || "";
-    var vaddr = vknown ? esc(vknown) : "";
-    var msg = "بعتنالك كود على " + (vaddr || "الإيميل") + (vnote ? " — " + esc(vnote) : "") + ". اكتبه هنا عشان نأكد حسابك.";
-    if (vmode === "forgot") msg = "بعتنالك كود على " + (vaddr || esc(vmail)) + ". اكتبه هنا عشان تكتب كلمة سر جديدة.";
-    else if (vmode === "chold") msg = "بعتنالك كود على " + (vaddr || "إيميلك الحالي") + ". اكتبه هنا عشان نتأكد إنه بتاعك.";
-    else if (vmode === "chnew") msg = "بعتنالك كود على " + (vaddr || esc(vnewmail)) + ". اكتبه هنا عشان نغيّر الإيميل.";
-    var head = '<div class="acct__intro"><p>' + msg + '</p></div>';
-    if (vneedEmail) {
-      return head +
-        '<div class="acct__form">' +
-          '<label class="field"><span class="field__label">الإيميل</span>' +
-            '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="vemail" value="" placeholder="name@mail.com" dir="ltr">' +
-            '<span class="field__err" id="err-vemail" hidden></span></label>' +
-          '<button class="btn btn--solid acct__btn" type="button" id="acctCodeEmail">احفظ الإيميل وابعت الكود</button>' +
-          '<p class="acct__note">محتاجين إيميل على الحساب عشان نبعتلك الكود عليه.</p>' +
-        '</div>';
-    }
-    return head +
+    return '<div class="acct__intro"><p>مش قادرين ندخلك دلوقتي — كلمنا في دردشة وهنساعدك.</p></div>' +
       '<div class="acct__form">' +
-        '<label class="field"><span class="field__label">الكود</span>' +
-          '<input class="field__input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-a="vcode" value="" placeholder="000000" dir="ltr" style="text-align:center;letter-spacing:8px;font-size:22px">' +
-          '<span class="field__err" id="err-vcode" hidden>' + esc(vcodeErr) + '</span></label>' +
-        '<button class="btn btn--solid acct__btn" type="button" id="acctVerify">تأكيد</button>' +
-        '<p class="acct__note">' + resend + '</p>' +
-        '<p class="acct__note acct__note--spam" style="margin-top:2px;font-size:11.5px;opacity:.85">لو ملقيتش الرسالة، بص في Spam أو في كل الرسائل</p>' +
+        '<a class="btn btn--solid acct__btn" href="#/chat">افتح الدردشة</a>' +
       '</div>';
   }
 
-  function startCodeTimer() {
-    if (vcodeTimer) return;
-    vcodeTimer = setInterval(function () {
-      if (page !== "code") { clearInterval(vcodeTimer); vcodeTimer = null; return; }
-      var el = document.getElementById("acctResend");
-      if (!el) return;
-      var left = Math.max(0, Math.ceil((vresendAt - Date.now()) / 1000));
-      if (left > 0) { el.setAttribute("disabled", "disabled"); el.textContent = "ابعت الكود تاني (" + left + ")"; }
-      else { el.removeAttribute("disabled"); el.textContent = "ابعت الكود تاني"; }
-    }, 500);
-  }
-
-  /* ask the server to email a code, then show the code screen.
-     forgot runs on the email alone; the others still key on the phone. */
-  function sendCode(email, mode, phone) {
-    var m = mode || "";
-    var ph = (phone != null ? phone : vphone);
-    var qs = "action=sendcode";
-    if (ph) qs += "&phone=" + encodeURIComponent(ph);
-    if (email) qs += "&email=" + encodeURIComponent(email);
-    vlastEmail = email || ""; vlastMode = m; vlastPhone = ph;
-    return api(qs).then(function (d) {
-      if (d && d.ok === true) {
-        /* the full address wins; a masked to (y***@gmail.com) is only a hint */
-        var vfull = String(email || ""), vhint = String((d && d.to) || "");
-        vto = (vfull && vfull.indexOf("*") === -1) ? vfull
-            : (vhint.indexOf("*") === -1 ? vhint : (vfull || vhint));
-        vmode = m; vneedEmail = false; vcodeErr = "";
-        vresendAt = Date.now() + 60000;
-        saveCodeState();
-        go("code");
-        startCodeTimer();
-        return true;
-      }
-      var e = (d && (d.error || d.err)) || "";
-      if (e === "cooldown") {
-        var wait = Number(d.retry);
-        vmode = m;
-        vresendAt = Date.now() + (isFinite(wait) && wait > 0 ? wait : 60) * 1000;
-        page = "code"; render(); syncHash(page);
-        startCodeTimer();
-        return false;
-      }
-      if (m === "forgot") {
-        if (e === "notregistered" || e === "nomatch" || e === "noemail" || e === "bademail") err("err-femail", "الإيميل ده مش مسجل عندنا. اتأكد منه، أو اعمل حساب جديد من الأول.");
-        else err("err-femail", "مش قادرين نبعت الكود دلوقتي — جرب تاني بعد لحظة.");
-        return false;
-      }
-      if (e === "noemail") {
-        vmode = m; vneedEmail = true; page = "code"; render(); syncHash(page);
-        return false;
-      }
-      vmode = m; vcodeErr = ""; vneedEmail = false;
-      page = "code"; render(); syncHash(page);
-      err("err-vcode", e === "nomatch" ? "مفيش حساب بالرقم ده — سجّل الأول." : "مش قادرين نبعت الكود دلوقتي — جرب تاني.");
-      return false;
-    }).catch(function () {
-      if (m === "forgot") { err("err-femail", "مقدرناش نبعت الكود — اتأكد من النت وجرب تاني."); return false; }
-      vmode = m; vneedEmail = false;
-      page = "code"; render(); syncHash(page);
-      err("err-vcode", "مقدرناش نبعت الكود — اتأكد من النت وجرب تاني.");
-      return false;
-    });
+  /* لا بيبعت كود ولا بيفتح شاشة كود: الرسالة وبس */
+  function sendCode() {
+    page = "code"; render(); syncHash(page);
+    return Promise.resolve(false);
   }
 
   function tplNotifications() {
@@ -2190,59 +2104,6 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         .catch(function () { lb.disabled = false; lb.textContent = "دخول"; err("err-lemail", "مقدرناش ندخلك — اتأكد من النت وجرب تاني."); });
       return;
     }
-    if (t.closest("#acctResend")) {
-      var rb = t.closest("#acctResend");
-      if (rb.disabled) return;
-      rb.disabled = true; rb.textContent = "بنبعت…";
-      sendCode(vlastEmail, vlastMode, vlastPhone);
-      return;
-    }
-    if (t.closest("#acctVerify")) {
-      var vb = t.closest("#acctVerify");
-      if (vb.disabled) return;
-      var ci = body.querySelector('[data-a="vcode"]');
-      var code = ci ? String(ci.value).replace(/[^0-9]/g, "") : "";
-      if (code.length !== 6) { err("err-vcode", "اكتب الستة أرقام اللي في الإيميل"); return; }
-      vb.disabled = true; vb.textContent = "بنتأكد…";
-      var vq = "action=verifycode&code=" + encodeURIComponent(code);
-      if (vmode === "forgot") vq += "&email=" + encodeURIComponent(vmail);
-      else vq += "&phone=" + encodeURIComponent((vmode === "chold" || vmode === "chnew") ? (((get() || {}).phone) || vphone) : vphone);
-      api(vq).then(function (d) {
-        if (d && d.ok === true) {
-          vcodeUsed = code;
-          if (vmode !== "signup") clearCodeState();   /* signup keeps its state until the password is set */
-          if (vmode === "forgot") { page = "setpass"; render(); syncHash(page); return; }
-          if (vmode === "chold") { vchstep = 2; page = "chemail"; render(); syncHash(page); return; }
-          if (vmode === "chnew") { commitNewEmail(); return; }
-          if (vmode === "signup") {
-            if (vSignupPass) { completeSignup(vSignupPass); return; }
-            page = "setpass"; render(); syncHash(page); return;
-          }
-          var acc = vpending || {};
-          put({ first: acc.first || "", last: acc.last || "", phone: acc.phone || vphone, gov: acc.gov || "", addr: acc.addr || "", email: acc.email || "" });
-          vpending = null; vphone = ""; vnote = ""; vcodeErr = ""; vresendAt = 0; vneedEmail = false;
-          try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}
-          go("profile"); return;
-        }
-        vb.disabled = false; vb.textContent = "تأكيد";
-        var e2 = (d && (d.error || d.err)) || "";
-        vcodeErr = (e2 === "expired") ? "الكود انتهت صلاحيته، ابعت واحد تاني" : "الكود غلط";
-        err("err-vcode", vcodeErr);
-      }).catch(function () {
-        vb.disabled = false; vb.textContent = "تأكيد";
-        err("err-vcode", "مقدرناش نتأكد — اتأكد من النت وجرب تاني.");
-      });
-      return;
-    }
-    if (t.closest("#acctCodeEmail")) {
-      var eb = t.closest("#acctCodeEmail");
-      var ei = body.querySelector('[data-a="vemail"]');
-      var evv = ei ? ei.value.trim() : "";
-      if (!emailOk(evv)) { err("err-vemail", EMAIL_MSG); return; }
-      eb.disabled = true; eb.textContent = "بنبعت…";
-      sendCode(evv);
-      return;
-    }
     if (t.closest("#acctPushBtn")) {
       /* every tap must visibly answer: read the state first, then ask inside the same tap */
       var pb = t.closest("#acctPushBtn");
@@ -2423,7 +2284,6 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   if (hp0 !== null) page = hp0;
   if (page === "code" && !restoreCodeState()) { page = ""; syncHash(""); }   /* no flow in progress: never show a bare code screen */
   render();
-  if (page === "code") startCodeTimer();
   window.addEventListener("hashchange", function () {
     var hp = hashPage();
     if (hp === null) return;
