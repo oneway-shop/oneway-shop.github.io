@@ -1283,10 +1283,19 @@
     if (box) box.hidden = !Object.keys(errs).length;
   }
 
+  /* رقم التليفون اللي العميل بعت بيه رسالة من صفحة المنتج، لو مفيش حساب مسجل */
+  function fillFromChatPhone() {
+    if (checkout.phone) return;
+    try {
+      var cp = String(localStorage.getItem("oneway-chat-phone-v1") || "").replace(/[^0-9]/g, "");
+      if (cp.length >= 9) checkout.phone = cp;
+    } catch (e) {}
+  }
+
   function fillFromAccount() {
     var a = null;
     try { a = JSON.parse(localStorage.getItem("oneway-account-v1") || "null"); } catch (e) { a = null; }
-    if (!a || !a.phone) return;
+    if (!a || !a.phone) { fillFromChatPhone(); return; }
     if (!checkout.name) checkout.name = ((a.first || "") + " " + (a.last || "")).trim();
     if (!checkout.phone) checkout.phone = a.phone;
     if (!checkout.email) checkout.email = a.email || "";
