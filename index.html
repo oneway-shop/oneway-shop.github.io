@@ -496,7 +496,7 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=115" defer></script>
+<script src="assets/js/app.js?v=116" defer></script>
 
 
 
@@ -2484,6 +2484,12 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
   }
 
   if (btn) btn.addEventListener("click", open);
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("[data-owmsg-open]") : null;
+    if (!t) return;
+    e.preventDefault();
+    open();
+  });
   if (ov) ov.addEventListener("click", close);
   if (xb) xb.addEventListener("click", close);
   if (okb) okb.addEventListener("click", close);
