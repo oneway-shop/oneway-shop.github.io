@@ -557,6 +557,38 @@
 
   var PRINTS_SEC = "مقترحات طباعة";   /* a section with no products: it opens the gallery instead */
   var PRINTS_COVER = "assets/prints/print-01.webp";
+  var PRINTS_SECTION = "مقترحات طباعة";
+
+  /* the gallery is its own sheet tab: one image per row, in row order, no price, no cart, no button */
+  function looksPhoto(v) {
+    return /^(https?:)?\/\//.test(v) || /^assets\//.test(v) || /\.(webp|jpe?g|png|gif)(\?|$)/i.test(v);
+  }
+
+  function paintPrintsRows(table) {
+    if (!table || !table.length) return;
+    var photos = [];
+    for (var i = 0; i < table.length; i++) {
+      var r = table[i] || [];
+      var pick = "";
+      for (var j = r.length - 1; j >= 0; j--) {
+        var cell = String(r[j] == null ? "" : r[j]).trim();
+        if (cell && looksPhoto(cell)) { pick = cell; break; }
+      }
+      if (pick) photos.push(resolvePhoto(pick));
+    }
+    paintPrints(photos);
+  }
+
+  function paintPrints(photos) {
+    var list = document.querySelector("#prints .prints__list");
+    if (!list || !photos || !photos.length) return;
+    var html = "";
+    for (var i = 0; i < photos.length; i++) {
+      html += '<figure class="prints__item"><img src="' + photos[i] + '" alt="مقترح طباعة رقم ' + (i + 1) +
+        '" loading="lazy" decoding="async" draggable="false"></figure>';
+    }
+    list.innerHTML = html;
+  }
 
   function renderCats() {
     var host = $("catsList");
@@ -1488,6 +1520,7 @@
       var settingsUrl = urls[3] || "";
       var sectionsUrl = urls[4] || "";
       var siteUrl = urls[5] || "";
+      var printsUrl = urls[6] || "";
 
       var live = productsUrl
         ? fetch(productsUrl, { cache: "no-store" }).then(function (r) {
@@ -1524,6 +1557,13 @@
             .catch(function () {})
         : Promise.resolve();
 
+      var prints = printsUrl
+        ? fetch(printsUrl, { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.text() : ""; })
+            .then(function (text) { paintPrintsRows(csvRows(text)); })
+            .catch(function () {})
+        : Promise.resolve();
+
       var products = live
         .then(function (text) {
           sheetStamp = text;
@@ -1537,7 +1577,7 @@
             .catch(function () {});
         });
 
-      Promise.all([settings, sections, products, towns, site]).then(function () {
+      Promise.all([settings, sections, products, towns, site, prints]).then(function () {
         paintBadges();
         renderGroups();
         route();
