@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="v101">
+<html lang="ar" dir="rtl" data-build="v102">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -459,7 +459,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=101" defer></script>
+<script src="assets/js/app.js?v=102" defer></script>
 
 
 
@@ -1476,12 +1476,6 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       '</div>';
   }
 
-  /* لا بيبعت كود ولا بيفتح شاشة كود: الرسالة وبس */
-  function sendCode() {
-    page = "code"; render(); syncHash(page);
-    return Promise.resolve(false);
-  }
-
   function tplNotifications() {
     var st = "unknown";
     try { st = (window.Notification && Notification.permission) || "unknown"; } catch (e) { st = "unknown"; }
@@ -1859,7 +1853,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
           "&phone=" + encodeURIComponent(phone) + "&gov=" + encodeURIComponent(gov) +
           "&addr=" + encodeURIComponent(addr) + "&email=" + encodeURIComponent(email) +
           "&pass=" + encodeURIComponent(pass)).then(function (d) {
-        if (d && d.ok === true && d.verified !== false) {
+        if (d && d.ok === true) {
           put({ first: d.first || first, last: d.last || last, phone: d.phone || phone, gov: d.gov || gov,
                 addr: d.addr || addr, email: d.email || email });
           clearCodeState();
@@ -1871,10 +1865,9 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
         var e5 = (d && (d.error || d.err)) || "";
         if (e5 === "bademail" || e5 === "badphone") { sbtnBack(); err("err-email", "راجع بياناتك تاني — الإيميل أو الرقم مش مظبوط."); return; }
         if (e5 === "exists" || e5 === "dup" || e5 === "emailexists") { sbtnBack(); err("err-email", "الإيميل ده متسجل قبل كده — ادخل بيه من «عندي حساب»."); return; }
-        /* the server still wants a code for this signup: same screen as before */
         sbtnBack();
-        sendCode(email, "signup", phone);
-      }).catch(function () { sbtnBack(); sendCode(email, "signup", phone); });
+        err("err-email", "مش قادرين نعمل الحساب دلوقتي — كلمنا في دردشة.");
+      }).catch(function () { sbtnBack(); err("err-email", "مقدرناش نعمل الحساب — اتأكد من النت وجرب تاني."); });
       return;
     }
 
@@ -1896,10 +1889,11 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       put({ first: d.first || first, last: d.last || last, phone: d.phone || phone, gov: d.gov || gov, addr: d.addr || addr, email: d.email || email });
       try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}   /* register the push id now that the phone is known */
       if (mode === "signup") {
+        /* الحساب اتعمل خلاص: ندخل على طول، مفيش كود ومفيش شاشة تأكيد */
         vphone = phone;
-        vpending = { first: d.first || first, last: d.last || last, phone: d.phone || phone, gov: d.gov || gov, addr: d.addr || addr, email: d.email || email };
         vnote = "";
-        sendCode();
+        clearCodeState();
+        go("profile");
         return;
       }
       render();
@@ -1968,21 +1962,6 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 
     /* forgot password: the email alone, then a code, then a new password */
     if (t.closest("#acctForgot")) { vmode = "forgot"; vmail = ""; vcodeErr = ""; go("forgot"); return; }
-    if (t.closest("#acctForgotSend")) {
-      var fbtn = t.closest("#acctForgotSend");
-      if (fbtn.disabled) return;
-      var finp = body.querySelector('[data-a="femail"]');
-      var femail = finp ? finp.value.trim() : "";
-      clearErrs();
-      if (!emailOk(femail)) { err("err-femail", EMAIL_MSG); return; }
-      fbtn.disabled = true; fbtn.textContent = "بنبعت…";
-      vmail = femail;
-      sendCode(femail, "forgot", "").then(function (sent) {
-        var b = document.getElementById("acctForgotSend");
-        if (b) { b.disabled = false; b.textContent = "ابعت الكود"; }
-      });
-      return;
-    }
     /* the new password, either at the end of signup or at the end of a reset */
     if (t.closest("#acctSetPass")) {
       var spb = t.closest("#acctSetPass");
@@ -2029,19 +2008,6 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
     }
     /* change email: verify the old address, then the new one, then write it */
     if (t.closest("#acctChEmail")) { var accE = get() || {}; vmode = ""; vnewmail = ""; vcodeUsed = ""; vAddAcct = !accE.email; vchstep = 2; go("chemail"); return; }
-    if (t.closest("#acctChOld")) {
-      var cob = t.closest("#acctChOld");
-      if (cob.disabled) return;
-      var acc0 = get() || {};
-      if (!emailOk(acc0.email)) { vchstep = 1; render(); return; }
-      cob.disabled = true; cob.textContent = "بنبعت…";
-      vmode = "chold";
-      sendCode(acc0.email, "chold", acc0.phone || vphone).then(function () {
-        var b = document.getElementById("acctChOld");
-        if (b) { b.disabled = false; b.textContent = "ابعت الكود على الإيميل الحالي"; }
-      });
-      return;
-    }
     if (t.closest("#acctChNew")) {
       var cnb = t.closest("#acctChNew");
       if (cnb.disabled) return;
@@ -2084,14 +2050,6 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
       lb.disabled = true; lb.textContent = "بندخل…";
       api("action=login&email=" + encodeURIComponent(lmail) + "&pass=" + encodeURIComponent(ev))
         .then(function (d) {
-          if (d && d.ok === true && d.verified === false) {
-            vphone = d.phone || "";
-            vpending = { first: d.first || "", last: d.last || "", phone: d.phone || pv, gov: d.gov || "", addr: d.addr || "", email: d.email || "" };
-            vnote = "فعّل حسابك من الكود اللي على الإيميل";
-            vneedEmail = (d.noemail === true) || !(d.email || "");
-            sendCode(lmail || d.email || "");   /* the address he typed wins; the stored one is only a fallback */
-            return;
-          }
           if (d && d.ok === true) {
             clearCodeState();
             put({ first: d.first || "", last: d.last || "", phone: d.phone || pv, gov: d.gov || "", addr: d.addr || "", email: d.email || "" });
