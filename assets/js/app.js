@@ -443,6 +443,8 @@
     var vCat = $("view-cat");
     if (vCats) vCats.hidden = which !== "cats";
     if (vCat) vCat.hidden = which !== "cat";
+    var vPrints = $("view-prints");
+    if (vPrints) vPrints.hidden = which !== "prints";
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
       t.classList.toggle("is-active", t.getAttribute("data-tab") === which);
     });
@@ -602,6 +604,7 @@
       return;
     }
     if (h === "#/cats") { renderCats(); showView("cats"); window.scrollTo(0, 0); return; }
+    if (h === "#prints") { showView("prints"); window.scrollTo(0, 0); return; }
     var mc = h.match(/^#\/c\/(.+)$/);
     if (mc) {
       var sname = decodeURIComponent(mc[1]);
@@ -621,7 +624,7 @@
       return;
     }
     showView("home");
-    if (h === "#collection" || h === "#hoodies" || h === "#pants" || h === "#prints") {
+    if (h === "#collection" || h === "#hoodies" || h === "#pants") {
       var target = $(h.slice(1)) || $("collection");
       if (target) setTimeout(function () { target.scrollIntoView({ block: "start" }); }, 30);
     }
