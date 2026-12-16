@@ -175,6 +175,8 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
 /* Oneway: زر «رسالة» + الكومبوزر الصغير */
 .printmsg{display:inline-flex;align-items:center;gap:7px;margin-top:10px;border:1.5px solid rgba(91,18,32,.28);background:#fff;color:#5b1220;border-radius:999px;padding:9px 18px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;line-height:1}
 .printmsg svg{width:16px;height:16px;flex:none}
+.printmsg[hidden]{display:none}
+.chat__typing{margin:0 0 6px;font-size:12.5px;color:#8d7c76;font-weight:700}
 .owmsg{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center}
 .owmsg[hidden]{display:none}
 .owmsg__ov{position:absolute;inset:0;background:rgba(33,30,28,.45)}
@@ -434,6 +436,7 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
         <span class="chat__title">دردشة</span>
       </div>
       <div class="chat__thread" id="chatThread"></div>
+      <p class="chat__typing" id="chatTyping" hidden>المحل بيكتب…</p>
       <form class="chat__composer" id="chatForm">
         <div class="chat__ask" id="chatAsk">
           <input class="chat__in" id="chatName" type="text" placeholder="اسمك" autocomplete="name">
@@ -503,7 +506,7 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=116" defer></script>
+<script src="assets/js/app.js?v=118" defer></script>
 
 
 
@@ -858,7 +861,10 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 
   function scrollEnd() { requestAnimationFrame(function () { thread.scrollTop = thread.scrollHeight; }); }
 
-  var lastServer = [];
+  var lastServer = [], lastSig = "";
+  function sigOf(list) {
+    return (list || []).map(function (m) { return (m.i || "") + ":" + String(m.x || "").length + ":" + (m.rd ? 1 : 0) + ":" + (m.dl ? 1 : 0); }).join("|");
+  }
   function load() {
     var ph = savedPhone();
     if (!ph) { render([]); return; }
@@ -868,9 +874,15 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
         thread.innerHTML = '<p class="chat__empty">المحادثة محمية على الجهاز ده. ابعت رسالة واحدة عشان تتفتح، وبعدها هتشوف كل رسايلك.</p>';
         return;
       }
-      lastServer = (d && d.ok && d.messages) ? d.messages : [];
+      var fresh = (d && d.ok && d.messages) ? d.messages : [];
+      var sg = sigOf(fresh);
+      var moved = sg !== lastSig;
+      lastServer = fresh;
+      lastSig = sg;
       learnSkew(lastServer);
-      render(lastServer);
+      if (moved || local.length || !thread.querySelector(".chat__b")) render(lastServer);
+      var tp = document.getElementById("chatTyping");
+      if (tp) tp.hidden = !(d && d.ok && d.typing);
       if (lastServer.some(function (m) { return m.from === "المحل" && !m.rd; })) {
         api({ action: "cseen", phone: ph }).catch(function () {});
       }
@@ -1038,6 +1050,23 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
   window.addEventListener("online", function () { flushQueue(); });
   window.addEventListener("hashchange", function () { setTimeout(sync, 0); setTimeout(sync, 150); });
   window.addEventListener("pageshow", function () { setTimeout(sync, 0); });
+  /* الرسايل تتحدث لوحدها وهي مفتوحة: أول ما الشاشة ترجع، وكل 6 ثواني */
+  function chatOpen() { return !document.hidden && (location.hash || "") === "#/chat"; }
+  document.addEventListener("visibilitychange", function () { if (chatOpen()) load(); });
+  window.addEventListener("focus", function () { if (chatOpen()) load(); });
+  setInterval(function () { if (chatOpen()) load(); }, 6000);
+
+  /* «بيكتب…» من المحل، وبنبلغ المحل إن العميل بيكتب */
+  var lastType = 0;
+  function tellTyping() {
+    var ph = savedPhone();
+    if (!ph || ph.length < 9) return;
+    var now = Date.now();
+    if (now - lastType < 3000) return;
+    lastType = now;
+    api({ action: "typing", phone: ph, who: "cust" }).catch(function () {});
+  }
+  if (textI) textI.addEventListener("input", function () { if (textI.value.trim()) tellTyping(); });
   [0, 60, 200, 500, 1200, 2500].forEach(function (d) { setTimeout(sync, d); });
 })();
 </script>
