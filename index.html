@@ -156,6 +156,8 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   .prints__btn { display: flex; max-width: 340px; margin: 14px auto 4px; text-decoration: none; }
   @media (min-width: 700px) { .prints__item { border-radius: 24px; } .prints__list { gap: 20px; } }
   .seg--three .seg__btn { font-size: 12.5px; padding: 11px 6px; line-height: 1.35; }
+  /* the third print button is a way in to the gallery, not a choice: never painted as selected */
+  #ppPrint .seg__btn[data-act="prints"][aria-pressed="true"] { background: transparent; border-color: rgba(91, 18, 32, .16); color: var(--ink); }
 </style>
 </head>
 <body>
