@@ -102,7 +102,14 @@
 .acct__note { font-size:11.5px; color:var(--muted-soft); text-align:center; line-height:1.7; margin:10px 0 0; }
 .acct__card { background:var(--card); border-radius:22px; padding:18px 16px; }
 .acct__who { display:flex; align-items:center; gap:12px; }
-.acct__ava { width:48px; height:48px; border-radius:50%; background:var(--blush); color:var(--burgundy); display:grid; place-items:center; font-size:20px; font-weight:800; flex:0 0 auto; }
+.acct__ava { position:relative; overflow:hidden; width:48px; height:48px; border-radius:50%; background:var(--blush); color:var(--burgundy); display:grid; place-items:center; font-size:20px; font-weight:800; flex:0 0 auto; }
+.acct__ava img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.acct__avaTop { display:flex; flex-direction:column; align-items:center; gap:7px; margin:0 0 16px; }
+.acct__avaLg { position:relative; overflow:hidden; width:92px; height:92px; border-radius:50%; background:var(--blush); color:var(--burgundy); display:grid; place-items:center; font-size:32px; font-weight:800; }
+.acct__avaLg img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.acct__avaBtn { border:0; background:transparent; color:var(--burgundy); font-family:inherit; font-size:13px; font-weight:800; padding:2px 6px; }
+.acct__avaBtn:disabled { color:var(--muted-soft); }
+.acct__avaFile { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 .acct__name { font-size:16.5px; font-weight:800; color:var(--ink); }
 .acct__sub { font-size:12.5px; color:var(--muted); margin-top:3px; }
 .acct__sec { font-size:12px; font-weight:800; color:var(--muted); margin:18px 6px 8px; }
@@ -1441,13 +1448,114 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
     });
   }
 
+  /* ---------- صورة العميل: الرفع على نفس مسار صور الدردشة، والحفظ على صف العميل ---------- */
+  var AVA_EP = "https://script.google.com/macros/s/AKfycbwQSyYKN6jobXmbojE2OPe_wSH_uQG6HIgtKre_oPjVHSkSM6IrgNOYFYeGjJp9OU5YEw/exec";
+  var AVA_CACHE = {};   /* id -> data uri */
+  var AVA_ASKED = {};   /* phone -> asked once in this page load */
+
+  function avaApi(qs) {
+    return fetch(AVA_EP + "?" + qs + "&_=" + Date.now(), { method: "GET", cache: "no-store", redirect: "follow" })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { return JSON.parse(t); });
+  }
+
+  function paintAva(uri) {
+    if (!uri) return;
+    Array.prototype.forEach.call(body.querySelectorAll("[data-ava-box]"), function (box) {
+      var im = box.querySelector("img[data-ava]");
+      var ini = box.querySelector("[data-ava-ini]");
+      if (im) { im.src = uri; im.hidden = false; }
+      if (ini) ini.hidden = true;
+    });
+  }
+
+  function hydrateAva(a) {
+    if (!a || !a.phone) return;
+    var ph = String(a.phone).replace(/[^0-9]/g, "");
+    if (!ph || ph.length < 9) return;
+    var id = a.ava ? String(a.ava) : "";
+    if (!id) {
+      if (AVA_ASKED[ph]) return;
+      AVA_ASKED[ph] = true;
+      avaApi("action=getava&phone=" + encodeURIComponent(ph)).then(function (d) {
+        if (d && d.ok === true && d.ava) {
+          var acc = get() || {};
+          acc.ava = String(d.ava);
+          put(acc);
+          hydrateAva(acc);
+        }
+      }).catch(function () {});
+      return;
+    }
+    if (AVA_CACHE[id]) { paintAva(AVA_CACHE[id]); return; }
+    avaApi("action=img&id=" + encodeURIComponent(id) + "&phone=" + encodeURIComponent(ph)).then(function (d) {
+      if (d && d.ok && d.uri) { AVA_CACHE[id] = d.uri; paintAva(d.uri); }
+    }).catch(function () {});
+  }
+
+  /* مربع في النص: الصورة تتقص من النص وتتصغر قبل الرفع */
+  function squareImage(file, size, cb) {
+    if (!file || !/^image\//.test(String(file.type || ""))) { cb(null); return; }
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var s = Math.min(img.width, img.height);
+        if (!s) { cb(null); return; }
+        var sx = Math.round((img.width - s) / 2), sy = Math.round((img.height - s) / 2);
+        var c = document.createElement("canvas");
+        c.width = size; c.height = size;
+        c.getContext("2d").drawImage(img, sx, sy, s, s, 0, 0, size, size);
+        cb(c.toDataURL("image/jpeg", 0.72).split(",")[1]);
+      };
+      img.onerror = function () { cb(null); };
+      img.src = fr.result;
+    };
+    fr.onerror = function () { cb(null); };
+    fr.readAsDataURL(file);
+  }
+
+  function uploadAva(file) {
+    var a = get() || {};
+    var ph = String(a.phone || "").replace(/[^0-9]/g, "");
+    var btn = document.getElementById("acctAvaBtn");
+    var setB = function (txt, on) { if (btn) { btn.disabled = !!on; btn.textContent = txt; } };
+    if (!ph || ph.length < 9) { err("err-ava", "لازم تكون داخل بحسابك عشان تحط صورتك."); return; }
+    setB("بنجهز الصورة…", true);
+    squareImage(file, 320, function (b64) {
+      if (!b64) { setB("تغيير الصورة", false); err("err-ava", "مش قادر أقرا الصورة — جرب صورة تانية."); return; }
+      setB("بنرفع الصورة…", true);
+      fetch(EP, {
+        method: "POST", redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "imgup", phone: ph, name: ((a.first || "") + " " + (a.last || "")).trim(), mime: "image/jpeg", data: b64 })
+      }).then(function (r) { return r.text(); }).then(function (t) { return JSON.parse(t); }).then(function (d) {
+        if (!d || d.ok !== true || !d.id) throw new Error("up");
+        setB("بنحفظ الصورة…", true);
+        return avaApi("action=setava&phone=" + encodeURIComponent(ph) + "&id=" + encodeURIComponent(d.id)).then(function (r2) {
+          if (!r2 || r2.ok !== true) throw new Error("save");
+          var acc = get() || {};
+          acc.ava = String(d.id);
+          put(acc);
+          AVA_CACHE[String(d.id)] = "data:image/jpeg;base64," + b64;
+          AVA_ASKED[ph] = true;
+          setB("تغيير الصورة", false);
+          render();
+        });
+      }).catch(function () {
+        setB("تغيير الصورة", false);
+        err("err-ava", "الصورة ماتحفظتش — اتأكد من النت وجرب تاني.");
+      });
+    });
+  }
+
   function tplProfile(a) {
     var nm = ((a.first || "") + " " + (a.last || "")).trim();
     function item(label, pageName, extra) {
       return '<button class="acct__item" type="button" data-go="' + pageName + '"><span>' + label + (extra ? ' <small>' + extra + '</small>' : '') + '</span><span class="acct__chev">‹</span></button>';
     }
     return '<div class="acct__card"><div class="acct__who">' +
-        '<div class="acct__ava">' + esc((nm || "؟").charAt(0)) + '</div>' +
+        '<div class="acct__ava" data-ava-box><img data-ava alt="صورتك" hidden><span data-ava-ini>' + esc((nm || "؟").charAt(0)) + '</span></div>' +
         '<div><div class="acct__name">' + esc(nm) + '</div>' +
         '<div class="acct__sub" dir="ltr">' + esc(a.phone) + '</div></div></div></div>' +
       '<div class="acct__sec">الحساب</div>' +
@@ -1482,7 +1590,13 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
         '<p class="acct__note">العنوان ده هو اللي بيتكتب لوحده في صفحة الطلب.</p>' +
       '</div>';
     }
-    return '<div class="acct__form">' +
+    return '<div class="acct__avaTop">' +
+        '<div class="acct__avaLg" data-ava-box><img data-ava alt="صورتك" hidden><span data-ava-ini>' + esc(String(a.first || "").charAt(0) || "؟") + '</span></div>' +
+        '<button class="acct__avaBtn" type="button" id="acctAvaBtn">تغيير الصورة</button>' +
+        '<input class="acct__avaFile" type="file" id="acctAvaFile" accept="image/*">' +
+        '<span class="field__err" id="err-ava" hidden></span>' +
+      '</div>' +
+      '<div class="acct__form">' +
       '<div class="acct__row2">' +
         '<label class="field"><span class="field__label">الاسم الأول</span>' +
           '<input class="field__input" type="text" data-a="first" value="' + esc(a.first) + '">' +
@@ -1741,6 +1855,7 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
         '<div class="acct__sub" dir="ltr" style="margin-top:6px">' + esc((a && a.email) || "") + '</div></div>' + body.innerHTML;
       vchDone = false;
     }
+    if (p === "personal" || p === "profile") { try { hydrateAva(a); } catch (eAva) {} }
     wireEyes();
     (function () {
       var em = body.querySelector('[data-a="email"]');
@@ -1929,7 +2044,8 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
     };
     var savedOk = function (d) {
       busy = false;
-      put({ first: d.first || first, last: d.last || last, phone: d.phone || phone, gov: d.gov || gov, addr: d.addr || addr, email: d.email || email });
+      put({ first: d.first || first, last: d.last || last, phone: d.phone || phone, gov: d.gov || gov, addr: d.addr || addr, email: d.email || email,
+            ava: String((get() || {}).ava || "") });
       try { if (window.OW_askPush) window.OW_askPush(); } catch (e) {}   /* register the push id now that the phone is known */
       if (mode === "signup") {
         /* الحساب اتعمل خلاص: ندخل على طول، مفيش كود ومفيش شاشة تأكيد */
@@ -1947,7 +2063,8 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
     /* an edit is not a signup: write it on the device now, close the form, and push it in the background */
     if (mode !== "signup") {
       var applyEdit = function () {
-        var optimistic = { first: first, last: last, phone: phone, gov: gov, addr: addr, email: email };
+        var optimistic = { first: first, last: last, phone: phone, gov: gov, addr: addr, email: email,
+                           ava: String((get() || {}).ava || "") };
         put(optimistic);
         busy = false;
         page = "profile";
@@ -2013,10 +2130,21 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
     });
   }
 
+  body.addEventListener("change", function (e) {
+    var f = e.target;
+    if (f && f.id === "acctAvaFile" && f.files && f.files[0]) { clearErrs(); uploadAva(f.files[0]); }
+  });
+
   body.addEventListener("click", function (e) {
     var t = e.target;
     var goBtn = t.closest("[data-go]");
     if (goBtn) { go(goBtn.getAttribute("data-go")); return; }
+
+    if (t.closest("#acctAvaBtn")) {
+      var avaFile = document.getElementById("acctAvaFile");
+      if (avaFile) { try { avaFile.value = ""; } catch (eF) {} avaFile.click(); }
+      return;
+    }
 
     if (t.closest("#gateLogin")) { go("login"); return; }
     if (t.closest("#gateSignup")) { go("signup"); return; }
