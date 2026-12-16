@@ -1522,7 +1522,7 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
     d.className = "avaLb";
     d.hidden = true;
     d.innerHTML = '<button class="avaLb__x" type="button" aria-label="إغلاق">×</button><img alt="صورتك">';
-    body.appendChild(d);
+    document.body.appendChild(d);
     d.addEventListener("click", avaLbClose);
     return d;
   }
