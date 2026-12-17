@@ -536,7 +536,7 @@
       '<div class="card__info">' +
         '<div class="card__text">' +
           '<h3 class="card__name">' + p.name + '</h3>' +
-          '<p class="card__desc">' + (p.desc || "") + '</p>' +
+          '<p class="card__desc" style="display:block">' + (p.desc || "") + '</p>' +
         '</div>' +
         '<span class="price"><b>' + p.price + '</b><span class="price__cur">ج.م</span>' +
         '<svg class="price__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
@@ -730,11 +730,11 @@
     if (cat === "تصميمك") {
       cells.push(special);
     } else {
+      cells.push(special);
       items.forEach(function (it, i) {
         cells.push('<figure class="prints__item"><a class="prints__open" href="' + it.full + '" data-full="' + it.full + '"' +
           ' aria-label="افتح الصورة بحجمها الكامل"><img src="' + it.thumb + '" alt="مقترح طباعة رقم ' + it.n + '"' +
           ' loading="lazy" decoding="async" draggable="false"></a></figure>');
-        if (i === 2) cells.push(special);
       });
       if (!items.length) cells.push('<p class="prints__empty">مفيش تصميم بالرقم ده.</p>');
     }
@@ -1614,7 +1614,7 @@
           '<div class="card__info">' +
             '<div class="card__text">' +
               '<h3 class="card__name">' + p.name + '</h3>' +
-              '<p class="card__desc">' + (p.desc || "") + '</p>' +
+              '<p class="card__desc" style="display:block">' + (p.desc || "") + '</p>' +
             '</div>' +
             '<span class="price"><b>' + p.price + '</b><span class="price__cur">ج.م</span>' +
             '<svg class="price__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
@@ -1990,7 +1990,7 @@
   function paintHomeExtras() {
     var note = $("collectionNote");
     if (note) {
-      note.innerHTML = "مقاسات من M لـ XXL<br>دوس على أي موديل تشوف الألوان والمقاسات";
+      note.innerHTML = "السعر قدام كل موديل — دوس عليه يفتح على طول";
     }
 
     var wa = $("homeWa");
