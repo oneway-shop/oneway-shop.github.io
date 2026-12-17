@@ -1964,7 +1964,7 @@
 
   /* used when a row is empty, so the site never changes by itself */
   var SITE_FALLBACK = {
-    brand_line: "كل قطعة وراها فكرة، وكل تصميم معمول عشان يبقى مختلف.\nإنت مش بتشتري قطعة وخلاص… إنت بتختار ستايل معمول بروح One Way 🇪🇬🖤",
+    brand_line: "كل قطعة وراها فكرة، وكل تصميم معمول عشان يبقى مختلف.\nإنت مش بتشتري قطعة وخلاص… إنت بتختار ستايل معمول بروح One Way.",
     instagram: "https://www.instagram.com/onewayofficial.eg",
     tiktok: "https://www.tiktok.com/@one.way0000",
     facebook: "https://www.facebook.com/share/1CrLCY7N9u/",
@@ -1991,8 +1991,20 @@
     if (Object.keys(out).length) SIZE_WEIGHT = out;
   }
 
+  /* خط الموقع مفيهوش رموز إيموجي، فالفلاج والقلب بيطلعوا مربعات فاضية: بنشيلهم قبل الرسم */
+  function cleanBrandText(s) {
+    return String(s || "")
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}]/gu, "")
+      .replace(/[ \t]+$/gm, "")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\s+([.،!؟])/g, "$1")
+      .trim();
+  }
+
+  function endDot(t) { return /[.!؟،…]$/.test(t) ? t : t + "."; }
+
   function paintSiteText() {
-    var html = siteText("brand_line").split(/\r?\n/).map(esc).join("<br>");
+    var html = endDot(cleanBrandText(siteText("brand_line"))).split(/\r?\n/).map(esc).join("<br>");
     var hero = document.querySelector(".hero__intro");
     if (hero) hero.innerHTML = html;
     var footLine = document.querySelector(".foot__line");
