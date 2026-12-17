@@ -682,11 +682,71 @@
       .toLowerCase();
   }
 
+  var PRINTS_META = {
+    "print-01": { n: "كولاج ميسي", t: "ميسي Messi كولاج صور" },
+    "print-02": { n: "برنت حروف وصور", t: "حروف برنت صور ظهر" },
+    "print-03": { n: "هودي مبابي", t: "مبابي Mbappe ريال مدريد Real Madrid 9 اسبانيا" },
+    "print-04": { n: "هودي بورش", t: "بورش Porsche سيارات HOODIE سباق" },
+    "print-05": { n: "شعار بسيط", t: "شعار لوجو حروف" },
+    "print-06": { n: "هودي رونالدو", t: "رونالدو Ronaldo كريستيانو Cristiano النصر" },
+    "print-07": { n: "خط عربي", t: "خط عربي حروف عربي كاليجرافي" },
+    "print-08": { n: "برنت IG7", t: "IG7 حروف لوجو" },
+    "print-09": { n: "ريال مدريد", t: "ريال مدريد Real Madrid الامارات Emirates هلا مدريد" },
+    "print-10": { n: "خط عربي", t: "خط عربي حروف عربي كاليجرافي" },
+    "print-11": { n: "برنت باتريك", t: "باتريك Patrick حروف انيمي" },
+    "print-12": { n: "هودي HOODIE", t: "HOODIE حروف انيمي" },
+    "print-13": { n: "برنت بيسبول", t: "بيسبول Baseball رياضه" },
+    "print-14": { n: "برنت صليب", t: "صليب Cross حروف" },
+    "print-15": { n: "برنت رسومات", t: "رسومات جرافيك" },
+    "print-16": { n: "برنت جمجمه", t: "جمجمه Skull اجنحه" },
+    "print-17": { n: "برنت VISION", t: "VISION حروف" },
+    "print-18": { n: "برنت خط عربي", t: "خط عربي رسومات" },
+    "print-19": { n: "برنت نجمه", t: "نجمه Star رسومات" },
+    "print-20": { n: "برشلونه وريال", t: "برشلونه Barcelona ريال مدريد Real Madrid" },
+    "print-21": { n: "برشلونه", t: "برشلونه Barcelona RMA" },
+    "print-22": { n: "برنت تشيلسي", t: "تشيلسي Chelsea لندن London" },
+    "print-23": { n: "برنت ارسنال", t: "ارسنال Arsenal لندن London" },
+    "print-24": { n: "برنت مانشستر سيتي", t: "مانشستر سيتي Manchester City مانشستر" },
+    "print-25": { n: "برنت ليفربول", t: "ليفربول Liverpool" },
+    "print-26": { n: "برنت جمجمه", t: "جمجمه Skull رسومات" },
+    "print-27": { n: "برنت نسر", t: "نسر Eagle حروف" },
+    "print-28": { n: "برنت نسر", t: "نسر Eagle شعار" },
+    "print-29": { n: "برنت شعار", t: "شعار رسومات" },
+    "print-30": { n: "برنت حروف", t: "حروف لوجو" },
+    "print-31": { n: "برنت نسر", t: "نسر Eagle رسومات" },
+    "print-32": { n: "برنت جمجمه", t: "جمجمه Skull رسومات" },
+    "print-33": { n: "برنت حروف ورسومات", t: "حروف رسومات" },
+    "print-34": { n: "برنت حذاء", t: "حذاء Shoes سنيكرز" },
+    "print-35": { n: "برنت حروف", t: "حروف رسومات" },
+    "print-36": { n: "برنت رسومات", t: "رسومات جرافيك" },
+    "print-37": { n: "برنت سمايلي", t: "سمايلي Smiley ورده" },
+    "print-38": { n: "برنت قلب", t: "قلب Heart رسومات" },
+    "print-39": { n: "برنت نسر", t: "نسر Eagle رسومات" },
+    "print-40": { n: "برنت رسومات", t: "رسومات جرافيك" },
+    "print-41": { n: "برنت رسومات", t: "رسومات جرافيك" },
+    "print-42": { n: "برنت انيمي", t: "انيمي Anime كارتون" },
+    "print-43": { n: "برنت انيمي", t: "انيمي Anime كارتون" },
+    "print-44": { n: "برنت ذئب", t: "ذئب Wolf" },
+    "print-45": { n: "برنت انيمي", t: "انيمي Anime كارتون" },
+    "print-46": { n: "برنت انيمي", t: "انيمي Anime كارتون" },
+    "print-47": { n: "برنت انيمي", t: "انيمي Anime كارتون" },
+    "print-48": { n: "برنت رسومات", t: "رسومات جرافيك" },
+    "print-49": { n: "برنت حروف", t: "حروف رسومات" },
+    "print-50": { n: "برنت BREAK", t: "BREAK حروف" },
+    "print-51": { n: "برنت نمر", t: "نمر Tiger" },
+    "print-52": { n: "برنت نسر", t: "نسر Eagle" },
+    "print-53": { n: "برنت تنين", t: "تنين Dragon" },
+    "print-54": { n: "برنت تنين", t: "تنين Dragon" },
+    "print-55": { n: "كولاج صور", t: "كولاج صور Collage" },
+    "print-56": { n: "برنت حصان", t: "حصان Horse" }
+  };
+
   var PRINT_GENERIC = ["تصميم", "تصاميم", "تصميمات", "طباعه", "برنت", "print", "design", "صوره", "صور"];
 
   function printMatches(it, tokens) {
     if (!tokens.length) return true;
-    var hay = arNorm((it.name || "") + " " + it.n + " " + (it.tags || "") + " " + (it.desc || ""));
+    var meta = PRINTS_META[it.name] || {};
+    var hay = arNorm((meta.n || "") + " " + (meta.t || "") + " " + (it.name || "") + " " + it.n);
     for (var i = 0; i < tokens.length; i++) {
       var t = tokens[i];
       if (PRINT_GENERIC.indexOf(t) !== -1) continue;
@@ -791,9 +851,13 @@
     wirePrints(list);
     var cnt = $("printsCount");
     if (cnt) {
-      cnt.textContent = cat === "تصميمك"
-        ? "مساحة للتصميم بتاعك"
-        : (items.length + " تصميم + مساحة للتصميم");
+      if (cat === "تصميمك") {
+        cnt.textContent = "مساحة للتصميم بتاعك";
+      } else if (q) {
+        cnt.textContent = items.length + " نتايج لـ " + q;
+      } else {
+        cnt.textContent = items.length + " تصميم + مساحة للتصميم";
+      }
     }
   }
 
