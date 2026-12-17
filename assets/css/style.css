@@ -1705,3 +1705,8 @@ body.cv-open .topbar { visibility: hidden; }
   cursor: pointer;
 }
 
+
+/* set sections: the full 3:4 outfit must stay visible, no bottom fade, no multiply darkening */
+.grid--tiles .tile-sec[data-sec^="سويت"] .card__media { background: #f7f1ea; }
+.grid--tiles .tile-sec[data-sec^="سويت"] .card__img { -webkit-mask-image: none; mask-image: none; }
+.grid--tiles .tile-sec[data-sec^="سويت"] .photo-blend { mix-blend-mode: normal; }
