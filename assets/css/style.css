@@ -1711,9 +1711,9 @@ body.cv-open .topbar { visibility: hidden; }
 
 
 /* set sections: the full 3:4 outfit must stay visible, no bottom fade, no multiply darkening */
-.grid--tiles .tile-sec[data-sec^="سويت"] .card__media { background: #f7f1ea; }
-.grid--tiles .tile-sec[data-sec^="سويت"] .card__img { -webkit-mask-image: none; mask-image: none; }
-.grid--tiles .tile-sec[data-sec^="سويت"] .photo-blend { mix-blend-mode: normal; }
+.grid--tiles .tile-sec[data-sec^="سوت"] .card__media { background: #f7f1ea; }
+.grid--tiles .tile-sec[data-sec^="سوت"] .card__img { -webkit-mask-image: none; mask-image: none; }
+.grid--tiles .tile-sec[data-sec^="سوت"] .photo-blend { mix-blend-mode: normal; }
 
 /* تصميم العميل في السلة */
 .cform__design { display: grid; gap: 8px; margin-top: 12px; background: #f7efe9; border: 1px solid #ecdcd4; border-radius: 16px; padding: 12px; }
