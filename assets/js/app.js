@@ -1466,7 +1466,8 @@
       if (!anyPrint) return "";
       return '<div class="cform__design" id="designBox">' +
         '<span class="field__label">تصميمك <em>(لو عندك صورة جاهزة)</em></span>' +
-        '<input class="cform__file" type="file" id="designFile" accept="image/*">' +
+        '<input class="cform__file" type="file" id="designFile" accept="image/*" hidden>' +
+        '<label class="cform__pick" for="designFile">اختار صورة من جهازك</label>' +
         '<span class="cform__picked" id="designPicked">' + (design.file ? "هيتبعت: " + esc(designPickedName()) : "مفيش صورة مختارة") + '</span>' +
         '<input class="field__input" type="text" id="designLink" dir="ltr" placeholder="أو حط لينك التصميم (اختياري)" value="' + esc(design.link) + '">' +
         '<span class="field__hint">الصورة بتتحفظ مع الطلب، وبتوصل لصاحب المتجر في الرسايل كمان.</span>' +
