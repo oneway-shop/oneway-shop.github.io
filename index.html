@@ -1243,18 +1243,45 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 </script>
 
 <script>
-/* a new build installs, takes over by itself and the page reloads once: no button, no manual refresh,
-   for the browser tab and for an app opened from the home screen alike */
+/* a new build waits for one tap: «تحديث» shows once per version, and taking it swaps the worker and reloads */
 (function () {
   if (!("serviceWorker" in navigator)) return;
-  function take(w) { if (w) { try { w.postMessage({ type: "SKIP_WAITING" }); } catch (e) {} } }
+  var SEEN = "oneway-upd-seen-v1";     /* the version the customer already saw, so the button never nags twice */
+  var shown = false;
+
+  function readVersion() {
+    return fetch("sw.js", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = t.match(/var CACHE\s*=\s*"([^"]+)"/);
+      return m ? m[1] : "";
+    }).catch(function () { return ""; });
+  }
+  function seen(ver) { try { return !!ver && localStorage.getItem(SEEN) === ver; } catch (e) { return false; } }
+  function markSeen(ver) { try { if (ver) localStorage.setItem(SEEN, ver); } catch (e) {} }
+
+  function offer(worker) {
+    if (shown || !worker) return;
+    shown = true;
+    readVersion().then(function (ver) {
+      var bar = document.getElementById("updBar");
+      if (!bar) return;
+      if (seen(ver)) return;            /* the customer already saw this version's button */
+      bar.dataset.ver = ver || "";
+      bar.hidden = false;
+      bar.onclick = function () {
+        markSeen(bar.dataset.ver || "");
+        bar.hidden = true;
+        try { worker.postMessage({ type: "SKIP_WAITING" }); } catch (e) { try { location.reload(); } catch (e2) {} }
+      };
+    });
+  }
+
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
-    if (reg.waiting && navigator.serviceWorker.controller) take(reg.waiting);
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
     reg.addEventListener("updatefound", function () {
       var nw = reg.installing;
       if (!nw) return;
       nw.addEventListener("statechange", function () {
-        if (nw.state === "installed" && navigator.serviceWorker.controller) take(nw);
+        if (nw.state === "installed" && navigator.serviceWorker.controller) offer(nw);
       });
     });
     var check = function () { reg.update().catch(function () {}); };
@@ -2000,6 +2027,8 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
   window.addEventListener("beforeinstallprompt", function (e) {
     try { e.preventDefault(); } catch (err) {}
     installEvt = e;
+    /* the row was drawn before the browser was ready: draw it again now that one tap will work */
+    try { if (page === "settings" || page === "profile") render(); } catch (err) {}
   });
   window.addEventListener("appinstalled", function () {
     installEvt = null;
@@ -2014,6 +2043,15 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
     } catch (e) { return false; }
   }
   function installSupported() { return ("onbeforeinstallprompt" in window); }
+  /* why the one-tap install is not there, in the words of the device the customer is holding */
+  function installHelpText() {
+    var ua = navigator.userAgent || "";
+    var inApp = /(FBAN|FBAV|Instagram|WhatsApp|Line\/|Twitter|Snapchat|; wv\))/i.test(ua);
+    var ios = /iPhone|iPad|iPod/i.test(ua);
+    if (inApp) return "إنت فاتح الموقع من جوّه تطبيق تاني (واتساب أو فيسبوك). افتحه في كروم الأول: النقط فوق ← «فتح في المتصفح»، وبعدها «ثبت التطبيق» هيشتغل بدوسة واحدة.";
+    if (ios) return "على الآيفون: من سفاري دوس زرار المشاركة ← «إضافة إلى الشاشة الرئيسية».";
+    return "من كروم: النقط التلاتة فوق ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».";
+  }
 
   if (isStandalone()) recordInstall();
   else if ("requestIdleCallback" in window) requestIdleCallback(recordVisit, { timeout: 3000 });
@@ -2618,7 +2656,7 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
         var hint = document.createElement("p");
         hint.className = "acct__note";
         hint.id = "acctInstallHint";
-        hint.textContent = "المتصفح مش بيعرض التثبيت دلوقتي. من كروم: النقط التلاتة فوق ← «إضافة إلى الشاشة الرئيسية».";
+        hint.textContent = installHelpText();
         host.parentNode.insertBefore(hint, host.nextSibling);
       }
       return;
@@ -2928,6 +2966,17 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 })();
 </script>
 
+<!-- زرار «تحديث»: يظهر مرة واحدة لما ينزل إصدار جديد من الموقع -->
+<button class="updbar" id="updBar" type="button" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.6V9h-4.4"/></svg>
+  <span>تحديث</span>
+</button>
+<style>
+.updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h,64px) + 16px + env(safe-area-inset-bottom));z-index:70;align-items:center;gap:8px;border:0;border-radius:999px;background:var(--burgundy,#5B1220);color:#fff;font-family:inherit;font-weight:800;font-size:13.5px;line-height:1;padding:12px 18px;box-shadow:0 10px 24px rgba(91,18,32,.28);cursor:pointer}
+.updbar[hidden]{display:none}
+.updbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.updbar:active{transform:translateX(-50%) scale(.97)}
+</style>
 </body>
 </html>
 <style>
