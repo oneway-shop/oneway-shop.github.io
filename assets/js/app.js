@@ -755,6 +755,23 @@
     return true;
   }
 
+  /* Arabic counts: 0 / 1 / 2 / 3-10 / 11+ */
+  function arPlural(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return n + " " + few;
+    return n + " " + many;
+  }
+
+  function printCountLine(n, q, generic) {
+    if (generic) return arPlural(n, "تصميم واحد", "تصميمين", "تصميمات", "تصميم");
+    if (!n) return "مفيش نتايج لـ " + q;
+    if (n === 1) return "نتيجة واحدة لـ " + q;
+    if (n === 2) return "نتيجتين لـ " + q;
+    if (n <= 10) return n + " نتايج لـ " + q;
+    return n + " نتيجة لـ " + q;
+  }
+
   function printCat(name) { return PRINTS_CATS[String(name || "").replace(/^print-/, "")] || "رسومات"; }
 
   function paintPrints(photos) {
@@ -828,7 +845,7 @@
     if (cat === "تصميمك") {
       cells.push(special);
     } else {
-      cells.push(special);
+      if (!tokens.length) cells.push(special);
       items.forEach(function (it, i) {
         cells.push('<figure class="prints__item"><a class="prints__open" href="' + it.full + '" data-full="' + it.full + '"' +
           ' aria-label="افتح الصورة بحجمها الكامل"><img src="' + it.thumb + '" alt="مقترح طباعة رقم ' + it.n + '"' +
@@ -853,8 +870,9 @@
     if (cnt) {
       if (cat === "تصميمك") {
         cnt.textContent = "مساحة للتصميم بتاعك";
-      } else if (q) {
-        cnt.textContent = items.length + " نتايج لـ " + q;
+      } else if (tokens.length) {
+        var generic = tokens.every(function (t) { return PRINT_GENERIC.indexOf(t) !== -1; });
+        cnt.textContent = printCountLine(items.length, q, generic);
       } else {
         cnt.textContent = items.length + " تصميم + مساحة للتصميم";
       }
