@@ -1461,6 +1461,18 @@
       '</li>';
     }).join("");
 
+    function designBlock() {
+      var anyPrint = cart.some(function (l) { return l.print; });
+      if (!anyPrint) return "";
+      return '<div class="cform__design" id="designBox">' +
+        '<span class="field__label">تصميمك <em>(لو عندك صورة جاهزة)</em></span>' +
+        '<input class="cform__file" type="file" id="designFile" accept="image/*">' +
+        '<span class="cform__picked" id="designPicked">' + (design.file ? "هيتبعت: " + esc(designPickedName()) : "مفيش صورة مختارة") + '</span>' +
+        '<input class="field__input" type="text" id="designLink" dir="ltr" placeholder="أو حط لينك التصميم (اختياري)" value="' + esc(design.link) + '">' +
+        '<span class="field__hint">الصورة بتتحفظ مع الطلب، وبتوصل لصاحب المتجر في الرسايل كمان.</span>' +
+      '</div>';
+    }
+
     var form = '<section class="cform">' +
       '<h2 class="cform__title">بيانات الطلب</h2>' +
 
@@ -1515,8 +1527,9 @@
       '<label class="field">' +
         '<span class="field__label">ملاحظة على الطباعة <em>(اختياري)</em></span>' +
         '<textarea class="field__input" rows="2" data-field="note" placeholder="اكتب تفاصيل الطباعة اللي عايزها هنا">' + esc(checkout.note) + '</textarea>' +
-        '<span class="field__hint">لو عندك تصميم جاهز، ابعته صورة في الرسايل بعد ما تبعت الطلب.</span>' +
       '</label>' +
+
+      designBlock() +
 
       '<p class="cform__err" id="formErr" hidden>كمّل الاسم والتلفون والموقع قبل ما تبعت الطلب.</p>' +
     '</section>';
@@ -1581,6 +1594,60 @@
     '</div></div>';
     window.scrollTo(0, 0);
     setTimeout(function () { location.hash = "#/track"; }, 1200);
+  }
+
+  /* تصميم العميل: صورة يرفعها في السلة، بتتحفظ مع الأوردر في الملاحظة وبتتبعت في الرسايل كمان */
+  var design = { file: null, link: "" };
+
+  function designPickedName() {
+    if (!design.file) return "";
+    var n = String(design.file.name || "").replace(/[<>]/g, "");
+    return n.length > 40 ? n.slice(0, 38) + "…" : n;
+  }
+
+  function compressDesign(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 1000, w = img.width, h = img.height;
+        if (w > max || h > max) { var r = Math.min(max / w, max / h); w = Math.round(w * r); h = Math.round(h * r); }
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        cb(cv.toDataURL("image/jpeg", 0.7).split(",")[1]);
+      };
+      img.onerror = function () { cb(null); };
+      img.src = fr.result;
+    };
+    fr.onerror = function () { cb(null); };
+    fr.readAsDataURL(file);
+  }
+
+  /* بيرفع الصورة على نفس نقطة النهاية اللي الشات بيستخدمها، ولو فشلت الأوردر بيكمل عادي */
+  function uploadDesign(cb) {
+    var ph = String(checkout.phone || "").replace(/[^0-9]/g, "");
+    if (!design.file || ph.length < 9) return cb("");
+    compressDesign(design.file, function (b64) {
+      if (!b64) return cb("");
+      fetch(ORDER_EP, {
+        method: "POST", redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "imgup", phone: ph, name: String(checkout.name || ""), mime: "image/jpeg", data: b64 })
+      }).then(function (r) { return r.text(); }).then(function (t) { return JSON.parse(t); })
+        .then(function (d) { cb(d && d.ok === true && d.id ? String(d.id) : ""); })
+        .catch(function () { cb(""); });
+    });
+  }
+
+  /* التصميم بيتبعت كرسالة في محادثة المتجر كمان، عشان صاحب المتجر يشوف الصورة نفسها */
+  function sendDesignToChat(id) {
+    var ph = String(checkout.phone || "").replace(/[^0-9]/g, "");
+    if (!id || ph.length < 9) return;
+    fetch(ORDER_EP, {
+      method: "POST", redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "message", phone: ph, name: String(checkout.name || ""), text: "[img] " + id })
+    }).catch(function () {});
   }
 
   var PENDING_KEY = "oneway-pending-order-v1";
@@ -1653,22 +1720,37 @@
       return { n: l.name + " — اللون: " + l.colour + " — المقاس: " + l.size + " — " + (l.print ? "طباعة على ذوقك" : "بدون طباعة"), q: l.qty };
     });
     var total = cartSum() + ship;
-    var qs = "action=order" +
-      "&name=" + encodeURIComponent(checkout.name.trim()) +
-      "&phone=" + encodeURIComponent(checkout.phone.trim()) +
-      "&email=" + encodeURIComponent(checkout.email.trim()) +
-      "&gov=" + encodeURIComponent(checkout.gov) +
-      "&address=" + encodeURIComponent(checkout.address.trim()) +
-      "&pay=" + encodeURIComponent(checkout.prepay ? "دفعت مقدمًا" : "عند الاستلام") +
-      "&items=" + encodeURIComponent(JSON.stringify(items)) +
-      "&ship=" + ship + "&total=" + total +
-      "&note=" + encodeURIComponent(checkout.note.trim());
-    var ctl = window.AbortController ? new AbortController() : null;
-    var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
-    fetch(ORDER_EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { return r.text(); })
-      .then(function (t) { clearTimeout(tm); var d = JSON.parse(t); if (!d || d.ok !== true) throw new Error("bad"); clearPending(); hidePendingBar(); orderDone(String(d.no || "")); })
-      .catch(function () { clearTimeout(tm); savePending(qs); showPendingBar(); orderFail(); });
+    var finish = function (designId) {
+      var noteOut = checkout.note.trim();
+      if (designId) noteOut += (noteOut ? " | " : "") + "التصميم: [img] " + designId;
+      if (design.link.trim()) noteOut += (noteOut ? " | " : "") + "لينك التصميم: " + design.link.trim();
+      var qs = "action=order" +
+        "&name=" + encodeURIComponent(checkout.name.trim()) +
+        "&phone=" + encodeURIComponent(checkout.phone.trim()) +
+        "&email=" + encodeURIComponent(checkout.email.trim()) +
+        "&gov=" + encodeURIComponent(checkout.gov) +
+        "&address=" + encodeURIComponent(checkout.address.trim()) +
+        "&pay=" + encodeURIComponent(checkout.prepay ? "دفعت مقدمًا" : "عند الاستلام") +
+        "&items=" + encodeURIComponent(JSON.stringify(items)) +
+        "&ship=" + ship + "&total=" + total +
+        "&note=" + encodeURIComponent(noteOut);
+      var ctl = window.AbortController ? new AbortController() : null;
+      var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+      fetch(ORDER_EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.text(); })
+        .then(function (t) { clearTimeout(tm); var d = JSON.parse(t); if (!d || d.ok !== true) throw new Error("bad"); design = { file: null, link: "" }; clearPending(); hidePendingBar(); orderDone(String(d.no || "")); })
+        .catch(function () { clearTimeout(tm); savePending(qs); showPendingBar(); orderFail(); });
+    };
+
+    /* الصورة تترفع الأول (لو فيه صورة)، والأوردر مبيستناهاش لو فشلت */
+    if (design.file) {
+      uploadDesign(function (id) {
+        if (id) sendDesignToChat(id);
+        finish(id);
+      });
+    } else {
+      finish("");
+    }
    } catch (e) { orderFail(); }
   }
 
@@ -1765,7 +1847,18 @@
   });
 
   viewCart.addEventListener("change", function (e) {
+    if (e.target.id === "designFile") {
+      var f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+      design.file = f && /^image\//.test(f.type || "") ? f : null;
+      var picked = $("designPicked");
+      if (picked) picked.textContent = design.file ? "هيتبعت: " + designPickedName() : "مفيش صورة مختارة";
+      return;
+    }
     if (e.target.tagName === "SELECT") handleFieldEdit(e);
+  });
+
+  viewCart.addEventListener("input", function (e) {
+    if (e.target.id === "designLink") { design.link = e.target.value; return; }
   });
 
   viewCart.addEventListener("input", function (e) {

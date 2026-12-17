@@ -1714,3 +1714,10 @@ body.cv-open .topbar { visibility: hidden; }
 .grid--tiles .tile-sec[data-sec^="سويت"] .card__media { background: #f7f1ea; }
 .grid--tiles .tile-sec[data-sec^="سويت"] .card__img { -webkit-mask-image: none; mask-image: none; }
 .grid--tiles .tile-sec[data-sec^="سويت"] .photo-blend { mix-blend-mode: normal; }
+
+/* تصميم العميل في السلة */
+.cform__design { display: grid; gap: 8px; margin-top: 12px; background: #f7efe9; border: 1px solid #ecdcd4; border-radius: 16px; padding: 12px; }
+.cform__design .field__label { margin: 0; }
+.cform__file { font-size: 12.5px; color: var(--ink, #2b2320); }
+.cform__file::file-selector-button { font-family: inherit; font-size: 12.5px; font-weight: 800; color: #fff; background: var(--burgundy); border: 0; border-radius: 999px; padding: 8px 14px; margin-inline-end: 10px; }
+.cform__picked { font-size: 11.5px; font-weight: 700; color: var(--burgundy); }
