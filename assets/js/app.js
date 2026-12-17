@@ -1529,9 +1529,12 @@
       sums +
     '</section>';
 
+    var waAsk = "عايز أستفسر عن طلب من Oneway";
     var infoBox = '<div class="cartpage__info">' +
       '<div><b>استبدال ٣ أيام</b><span>لو المقاس مش مظبوط</span></div>' +
-      '<div><b>واتساب للاستفسار</b><span dir="ltr">' + esc(waPretty()) + '</span></div>' +
+      '<a class="cartpage__info-wa" href="' + waLink() + "?text=" + encodeURIComponent(waAsk) + '" target="_blank" rel="noopener" aria-label="واتساب Oneway للاستفسار عن طلب">' +
+        '<b>واتساب للاستفسار</b><span dir="ltr">' + esc(waPretty()) + '</span><i>دوس تفتح واتساب</i>' +
+      '</a>' +
     '</div>';
 
     var foot = '<div class="cartpage__box" id="cartBox">' +
