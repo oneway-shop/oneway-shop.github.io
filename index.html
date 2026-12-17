@@ -2717,6 +2717,20 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 
 
 <!-- ============ الصورة الكبيرة للمعرض ============ -->
+<div class="cv" id="colourViewer" hidden>
+  <div class="cv__card">
+    <div class="cv__head">
+      <button class="cv__x" id="cvClose" type="button" aria-label="إغلاق">×</button>
+      <b class="cv__name" id="cvName"></b>
+      <button class="cv__back" id="cvPrev" type="button" aria-label="رجوع">رجوع</button>
+    </div>
+    <div class="cv__stage"><img id="cvImg" alt=""></div>
+    <div class="cv__foot">
+      <span class="cv__price" id="cvPrice"></span>
+      <button class="cv__add" id="cvAdd" type="button">أضف للسلة</button>
+    </div>
+  </div>
+</div>
 <div class="prints__viewer" id="printViewer" hidden>
   <button class="prints__viewer__x" type="button" id="printViewerClose" aria-label="إغلاق">×</button>
   <img alt="مقترح طباعة" draggable="false">

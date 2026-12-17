@@ -1067,6 +1067,7 @@
           '<div class="pp__row"><span class="pp__label">المقاس</span><span class="pp__value" id="ppSizeName"></span></div>' +
           '<div class="sizes" id="ppSizes"></div>' +
           '<p class="pp__sizehint" id="ppSizeHint" hidden></p>' +
+          '<p class="pp__hint">كل لون بصورة واحدة، بنفس الخلفية والمقاس — تختار وتشوف على طول</p>' +
         '</section>' +
 
         '<section class="printcard" id="ppPrintCard">' +
@@ -1106,6 +1107,104 @@
 
         '<a class="pp__ask" id="ppAsk" href="#/chat">عندك سؤال؟ كلمنا في الرسايل</a>' +
       '</div>';
+  }
+
+  /* ---------- colour viewer: whole piece, swipe between colours ---------- */
+
+  var cvIndex = 0;
+
+  function colourList() {
+    var p = PRODUCTS[state.id];
+    return (p && p.colours) ? p.colours : [];
+  }
+
+  function paintColourViewer() {
+    var list = colourList();
+    var c = list[cvIndex];
+    if (!c) return;
+    var img = document.getElementById("cvImg");
+    var nm = document.getElementById("cvName");
+    var pr = document.getElementById("cvPrice");
+    var add = document.getElementById("cvAdd");
+    if (img) {
+      img.src = c.photo || "";
+      img.alt = (PRODUCTS[state.id].name || "") + " — " + c.name;
+      guardImage(img);
+    }
+    if (nm) nm.textContent = c.name + (list.length > 1 ? " · " + (cvIndex + 1) + "/" + list.length : "");
+    if (pr) pr.textContent = money(unitPrice());
+    if (add) add.textContent = "أضف للسلة — " + money(unitPrice());
+    document.body.classList.add("cv-open");
+    document.documentElement.style.overflow = "hidden";
+  }
+
+  function openColourViewer() {
+    var list = colourList();
+    if (!list.length) return;
+    cvIndex = 0;
+    for (var i = 0; i < list.length; i++) { if (state.colour && list[i].name === state.colour.name) { cvIndex = i; break; } }
+    var v = document.getElementById("colourViewer");
+    if (!v) return;
+    v.hidden = false;
+    paintColourViewer();
+  }
+
+  function closeColourViewer() {
+    var v = document.getElementById("colourViewer");
+    if (!v || v.hidden) return;
+    v.hidden = true;
+    document.body.classList.remove("cv-open");
+    document.documentElement.style.overflow = "";
+  }
+
+  function stepColour(d) {
+    var list = colourList();
+    if (!list.length) return;
+    cvIndex = (cvIndex + d + list.length) % list.length;
+    state.colour = list[cvIndex];
+    paintProduct();
+    paintColourViewer();
+  }
+
+  function bindColourViewer() {
+    var v = document.getElementById("colourViewer");
+    if (!v || v.getAttribute("data-bound")) return;
+    v.setAttribute("data-bound", "1");
+    var close = document.getElementById("cvClose");
+    if (close) close.addEventListener("click", function () { closeColourViewer(); });
+    var back = document.getElementById("cvPrev");
+    if (back) back.addEventListener("click", function () { closeColourViewer(); });
+    var add = document.getElementById("cvAdd");
+    if (add) add.addEventListener("click", function () {
+      var p = PRODUCTS[state.id];
+      cartAdd({
+        name: p.name,
+        colour: state.colour ? state.colour.name : "",
+        size: state.size,
+        photo: (state.colour && state.colour.photo) || "",
+        price: p.price,
+        print: printApplies(),
+        printFee: printFeeOf(p),
+        qty: state.qty
+      });
+      paintBadges();
+      closeColourViewer();
+      location.hash = "#/cart";
+    });
+    var x0 = null;
+    v.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    v.addEventListener("touchend", function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 40) stepColour(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    v.addEventListener("click", function (e) { if (e.target === v) closeColourViewer(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeColourViewer();
+      if (e.key === "ArrowLeft") stepColour(1);
+      if (e.key === "ArrowRight") stepColour(-1);
+    });
   }
 
   function printApplies() {
@@ -1184,6 +1283,12 @@
     state = { id: id, colour: (p.colours && p.colours[0]) || null, size: (p.sizes && p.sizes[0]) || SIZES[0], sizePicked: false, print: false, qty: 1 };
 
     viewProduct.innerHTML = tplProduct(p);
+    bindColourViewer();
+    var media = viewProduct.querySelector(".pp__media");
+    if (media) {
+      media.style.cursor = "zoom-in";
+      media.addEventListener("click", function () { openColourViewer(); });
+    }
     refs = {
       img: $("ppImg"), noPhoto: $("ppNoPhoto"), price: $("ppPrice"),
       colourName: $("ppColourName"), swatches: $("ppSwatches"),

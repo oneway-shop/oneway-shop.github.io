@@ -1614,3 +1614,91 @@ img.is-broken { opacity: 0; }
 /* keep the product photo from eating the whole first screen */
 .pp__media { max-height: 52vh; overflow: hidden; border-radius: 24px; }
 .pp__media .pp__img { max-height: 52vh; width: auto; margin: 0 auto; object-fit: contain; }
+
+/* ================= colour viewer ================= */
+
+body.cv-open .tabbar,
+body.cv-open .topbar { visibility: hidden; }
+
+.cv {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  background: var(--cream);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+}
+.cv[hidden] { display: none; }
+
+.cv__card {
+  width: 100%;
+  max-width: 520px;
+  background: var(--card);
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 40px -20px rgba(91, 18, 32, 0.35);
+}
+
+.cv__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(91, 18, 32, 0.08);
+}
+.cv__name { font-size: 15px; font-weight: 800; color: var(--burgundy); }
+.cv__x, .cv__back {
+  border: 0;
+  background: #f2e4e0;
+  color: var(--burgundy);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.cv__x { font-size: 18px; line-height: 1; padding: 6px 12px; }
+
+.cv__stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+}
+.cv__stage img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 18px;
+}
+
+.cv__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(91, 18, 32, 0.08);
+}
+.cv__price { font-size: 15px; font-weight: 800; color: var(--burgundy); white-space: nowrap; }
+.cv__add {
+  flex: 1 1 auto;
+  border: 0;
+  background: var(--burgundy);
+  color: #fbf1e9;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  border-radius: 14px;
+  padding: 13px;
+  cursor: pointer;
+}
+
