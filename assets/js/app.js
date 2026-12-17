@@ -670,6 +670,31 @@
   var printFilter = { cat: "الكل", q: "" };
   var printBound = false;
 
+  function arNorm(v) {
+    return String(v == null ? "" : v)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+      .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+      .replace(/\u0649/g, "\u064A")
+      .replace(/\u0629/g, "\u0647")
+      .replace(/[^\w\u0600-\u06FF0-9 ]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  var PRINT_GENERIC = ["تصميم", "تصاميم", "تصميمات", "طباعه", "برنت", "print", "design", "صوره", "صور"];
+
+  function printMatches(it, tokens) {
+    if (!tokens.length) return true;
+    var hay = arNorm((it.name || "") + " " + it.n + " " + (it.tags || "") + " " + (it.desc || ""));
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i];
+      if (PRINT_GENERIC.indexOf(t) !== -1) continue;
+      if (hay.indexOf(t) === -1) return false;
+    }
+    return true;
+  }
+
   function printCat(name) { return PRINTS_CATS[String(name || "").replace(/^print-/, "")] || "رسومات"; }
 
   function paintPrints(photos) {
@@ -711,6 +736,19 @@
       printFilter.q = box.value || "";
       renderPrintGrid();
     });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); printFilter.q = box.value || ""; renderPrintGrid(); }
+    });
+    var mag = document.querySelector(".prints__search svg");
+    if (mag && !mag.getAttribute("data-bound")) {
+      mag.setAttribute("data-bound", "1");
+      mag.style.pointerEvents = "auto";
+      mag.style.cursor = "pointer";
+      mag.addEventListener("click", function () {
+        printFilter.q = box.value || "";
+        renderPrintGrid();
+      });
+    }
   }
 
   function renderPrintGrid() {
@@ -718,11 +756,11 @@
     if (!list) return;
     var q = String(printFilter.q || "").trim();
     var cat = printFilter.cat;
+    var tokens = arNorm(q).split(" ").filter(Boolean);
     var items = PRINTS_ALL.filter(function (it) {
       if (cat === "تصميمك") return false;
       if (cat !== "الكل" && printCat(it.name) !== cat) return false;
-      if (q && String(it.n) !== q && String(it.n).indexOf(q) !== 0) return false;
-      return true;
+      return printMatches(it, tokens);
     });
     var special = '<a class="pspecial" href="#/chat"><span class="pspecial__icon">✎</span><b>اطلب تصميم خاص</b><span>ابعتلنا فكرتك في الرسايل</span></a>' +
                   '<a class="pspecial" href="#/chat"><span class="pspecial__icon">+</span><b>ارفع تصميمك</b><span>ابعت الصورة وهنطبعها</span></a>';
@@ -736,9 +774,20 @@
           ' aria-label="افتح الصورة بحجمها الكامل"><img src="' + it.thumb + '" alt="مقترح طباعة رقم ' + it.n + '"' +
           ' loading="lazy" decoding="async" draggable="false"></a></figure>');
       });
-      if (!items.length) cells.push('<p class="prints__empty">مفيش تصميم بالرقم ده.</p>');
+      if (!items.length) {
+        cells.push('<div class="prints__empty">مفيش نتايج للبحث ده.<br><button type="button" class="fchip" id="printsClear" style="margin-top:10px">امسح البحث</button></div>');
+      }
     }
     list.innerHTML = cells.join("");
+    var clearBtn = document.getElementById("printsClear");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        printFilter.q = "";
+        var box = $("printSearch");
+        if (box) box.value = "";
+        renderPrintGrid();
+      });
+    }
     wirePrints(list);
     var cnt = $("printsCount");
     if (cnt) {
