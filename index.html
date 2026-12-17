@@ -38,7 +38,7 @@
 <link rel="icon" href="assets/img/icon-192.png?v=52" sizes="192x192" type="image/png">
 <link rel="preload" as="image" href="assets/img/black-hoodie.webp" fetchpriority="high">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/css/style.css?v=57">
+<link rel="stylesheet" href="assets/css/style.css?v=58">
 
 <script type="application/ld+json">
 {
@@ -162,9 +162,9 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   .prints .section-head { padding: 0 6px; }
   .prints .section-head__title { margin-top: 6px; }
   .prints .section-head__note { margin-top: 8px; }
-  .prints__list { display: flex; flex-direction: column; gap: 16px; margin-top: 20px; }
-  .prints__item { margin: 0; background: var(--card); border: 1px solid var(--hairline); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 26px rgba(91, 18, 32, .08); }
-  .prints__item img { display: block; width: 100%; height: auto; }
+  .prints__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  .prints__item { margin: 0; background: #efe1dc; border: 0; border-radius: 14px; overflow: hidden; box-shadow: none; aspect-ratio: 1 / 1; }
+  .prints__item img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .prints__open { display: block; line-height: 0; -webkit-tap-highlight-color: transparent; }
   .prints__viewer { position: fixed; inset: 0; z-index: 120; background: rgba(20, 8, 12, .94); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .prints__viewer[hidden] { display: none; }
@@ -172,7 +172,7 @@ main#top { padding-top: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-ins
   .prints__viewer__x { position: absolute; top: 14px; left: 14px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .2); color: #fff; font-size: 24px; line-height: 44px; text-align: center; cursor: pointer; }
   .prints__cta { margin: 26px 8px 2px; text-align: center; font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.8; }
   .prints__btn { display: flex; max-width: 340px; margin: 14px auto 4px; text-decoration: none; }
-  @media (min-width: 700px) { .prints__item { border-radius: 24px; } .prints__list { gap: 20px; } }
+  @media (min-width: 700px) { .prints__item { border-radius: 16px; } .prints__list { gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .seg--three .seg__btn { font-size: 12.5px; padding: 11px 6px; line-height: 1.35; }
   /* the third print button is a way in to the gallery, not a choice: never painted as selected */
   #ppPrint .seg__btn[data-act="prints"][aria-pressed="true"] { background: transparent; border-color: rgba(91, 18, 32, .16); color: var(--ink); }
@@ -270,21 +270,16 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 
     <div class="closedbar" id="shopClosed" hidden>المتجر مقفول مؤقتًا — الأوردرات واقفة دلوقتي.</div>
 
-    <section class="hero">
-      <div class="hero__card">
-        <span class="hero__watermark" aria-hidden="true">ONEWAY</span>
-        <div class="hero__figure">
-          <img class="hero__img" id="heroImg" src="assets/img/black-hoodie.webp" alt="هودي Oneway أسود بكابوش وجيب أمامي" width="760" height="1002" fetchpriority="high">
-          <a class="btn btn--solid hero__cta" id="heroCta" href="#/cats">اتفرج على المجموعة</a>
+    <section class="promo">
+      <div class="promo__card">
+        <div class="promo__text">
+          <span class="promo__label">المجموعة</span>
+          <h2 class="promo__title">شتا دافي<br>بستايل ون واي</h2>
+          <p class="promo__sub">هوديز وسويت شيرتات — مقاسات من M لـ XXL</p>
+          <a class="btn btn--solid promo__cta" href="#/cats">اتفرج على المجموعة</a>
         </div>
-
-        <p class="hero__intro">كل قطعة وراها فكرة، وكل تصميم معمول عشان يبقى مختلف.<br>
-إنت مش بتشتري قطعة وخلاص… إنت بتختار ستايل معمول بروح One Way 🇪🇬🖤</p>
-
-        <div class="hero__body">
-          <span class="pill" dir="ltr">WINTER 26</span>
-          <h1 class="hero__title">شتا دافي<br><em>بستايل ون واي</em></h1>
-          <p class="hero__lead">هوديز وسويت شيرتات بمقاسات من M لـ XXL. لو عندك تصميم معين ابعتهولنا في الرسايل على الموقع.</p>
+        <div class="promo__figure">
+          <img class="promo__img" id="heroImg" src="assets/img/black-hoodie.webp" alt="هودي Oneway أسود بكابوش وجيب أمامي" width="760" height="1002" fetchpriority="high">
         </div>
       </div>
     </section>
@@ -296,6 +291,8 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
         <p class="section-head__note" id="collectionNote">مقاسات من M لـ XXL<br>دوس على أي موديل تشوف الألوان والمقاسات</p>
       </div>
 
+
+      <div class="fchips" id="homeChips" hidden></div>
 
       <div id="collectionGroups"></div>
     </section>
@@ -351,31 +348,16 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
       <div class="section-head">
         <span class="section-head__label">مقترحات طباعة</span>
         <h2 class="section-head__title">أفكار تطبعها على قطعتك</h2>
-        <p class="section-head__note">شوف الأفكار دي، واختار اللي يمشي مع ذوقك.</p>
+        <p class="section-head__note">اختار التصميم اللي يمشي مع ذوقك.</p>
       </div>
-      <div class="prints__list">
-        <figure class="prints__item"><img src="assets/prints/print-01.webp" alt="مقترح طباعة رقم 1" width="736" height="981" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-02.webp" alt="مقترح طباعة رقم 2" width="716" height="957" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-03.webp" alt="مقترح طباعة رقم 3" width="720" height="720" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-04.webp" alt="مقترح طباعة رقم 4" width="736" height="736" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-05.webp" alt="مقترح طباعة رقم 5" width="736" height="981" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-06.webp" alt="مقترح طباعة رقم 6" width="563" height="1000" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-07.webp" alt="مقترح طباعة رقم 7" width="736" height="736" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-08.webp" alt="مقترح طباعة رقم 8" width="736" height="736" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-09.webp" alt="مقترح طباعة رقم 9" width="736" height="736" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-10.webp" alt="مقترح طباعة رقم 10" width="736" height="736" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-11.webp" alt="مقترح طباعة رقم 11" width="558" height="1000" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-12.webp" alt="مقترح طباعة رقم 12" width="736" height="736" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-13.webp" alt="مقترح طباعة رقم 13" width="667" height="1000" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-14.webp" alt="مقترح طباعة رقم 14" width="736" height="736" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-15.webp" alt="مقترح طباعة رقم 15" width="735" height="584" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-16.webp" alt="مقترح طباعة رقم 16" width="736" height="736" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-17.webp" alt="مقترح طباعة رقم 17" width="667" height="1000" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="prints__item"><img src="assets/prints/print-18.webp" alt="مقترح طباعة رقم 18" width="736" height="736" loading="lazy" decoding="async" draggable="false"></figure>
-
+      <div class="prints__search">
+        <input id="printSearch" type="search" inputmode="search" autocomplete="off" placeholder="دور على تصميم..." aria-label="دور على تصميم">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.2 4.2"/></svg>
       </div>
-      <p class="prints__cta">لو عجبتك رسمة، ابعتهالنا في الرسايل</p>
-      <a class="btn btn--solid prints__btn" href="#/chat">ابعتلنا رسمتك</a>
+      <div class="fchips" id="printChips"></div>
+      <p class="prints__count" id="printsCount"></p>
+      <div class="prints__list prints__grid" id="printsList"></div>
+      <p class="prints__fee">الطباعة ٥٠ ج زيادة على سعر القطعة.</p>
     </section>
   </div>
 
@@ -512,7 +494,7 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 <!-- the store updates itself: no manual update bar -->
 
 
-<script src="assets/js/app.js?v=118" defer></script>
+<script src="assets/js/app.js?v=119" defer></script>
 
 
 
