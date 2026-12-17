@@ -1396,8 +1396,9 @@ img.is-broken { opacity: 0; }
 
 .fchips {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
+  overflow-x: visible;
   padding: 12px 14px 12px;
   scrollbar-width: none;
 }
@@ -1536,6 +1537,8 @@ img.is-broken { opacity: 0; }
 .cartpage__info span[dir="ltr"] { direction: ltr; letter-spacing: 0.02em; }
 
 .tile-sec { display: contents; }
+.grid--tiles .tile-sec > .card:only-child { grid-column: 1 / -1; }
+.grid--tiles .tile-sec > .card:only-child .card__media { max-width: 62%; margin-inline: auto; }
 
 /* ================= product page v2: colour tiles ================= */
 
