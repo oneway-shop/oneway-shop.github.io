@@ -1536,3 +1536,81 @@ img.is-broken { opacity: 0; }
 .cartpage__info span[dir="ltr"] { direction: ltr; letter-spacing: 0.02em; }
 
 .tile-sec { display: contents; }
+
+/* ================= product page v2: colour tiles ================= */
+
+.pp__pricerow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+.pp__pricerow .pp__price { margin: 0; }
+.pp__sizes { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+.pp__count { margin: 2px 0 8px; font-size: 11px; color: var(--muted); }
+
+.ctiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 4px;
+}
+.ctile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: 1.5px solid rgba(91, 18, 32, 0.14);
+  background: #fffdfa;
+  border-radius: 12px;
+  padding: 4px 3px 6px;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ctile img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 9px;
+  background: #f4ece4;
+}
+.ctile__dot {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 9px;
+  display: block;
+}
+.ctile__name {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+  text-align: center;
+}
+.ctile[aria-pressed="true"] {
+  border-color: var(--burgundy);
+  border-width: 2px;
+  box-shadow: 0 0 0 2px rgba(91, 18, 32, 0.12);
+}
+.ctile[aria-pressed="true"] .ctile__name { color: var(--burgundy); }
+
+@media (min-width: 700px) {
+  .ctiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+.buybar { display: block; }
+.buybar__total {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin: 14px 2px 8px; font-size: 12.5px; color: var(--muted);
+}
+.buybar__total b { font-size: 17px; font-weight: 800; color: var(--burgundy); }
+.buybar__row { display: flex; align-items: center; gap: 10px; }
+.buybar__row .stepper { flex: 0 0 auto; }
+.buybar__row .buybar__add { flex: 1 1 auto; }
+
+/* keep the product photo from eating the whole first screen */
+.pp__media { max-height: 52vh; overflow: hidden; border-radius: 24px; }
+.pp__media .pp__img { max-height: 52vh; width: auto; margin: 0 auto; object-fit: contain; }

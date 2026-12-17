@@ -1031,8 +1031,8 @@
             '<span class="pp__label">اللون</span>' +
             '<span class="pp__value" id="ppColourName"></span>' +
           '</div>' +
-          '<div class="swatches" id="ppSwatches"></div>' +
-          '<p class="pp__hint">الصورة بتتغير على حسب اللون اللي تختاره</p>' +
+          '<p class="pp__count">' + p.colours.length + ' ألوان متاحة</p>' +
+          '<div class="ctiles" id="ppSwatches"></div>' +
         '</section>'
       : "";
 
@@ -1055,7 +1055,10 @@
         '<div class="pp__head">' +
           '<h2 class="pp__title">' + p.name + '</h2>' +
           '<p class="pp__desc">' + (p.desc || "") + '</p>' +
-          '<p class="pp__price"><b id="ppPrice">' + p.price + '</b><span>ج.م</span></p>' +
+          '<div class="pp__pricerow">' +
+            '<p class="pp__price"><b id="ppPrice">' + p.price + '</b><span>ج.م</span></p>' +
+            '<span class="pp__sizes">مقاسات ' + ((p.sizes && p.sizes.length) ? p.sizes.join(" · ") : "M · L · XL · XXL") + '</span>' +
+          '</div>' +
         '</div>' +
 
         colourBlock +
@@ -1084,12 +1087,15 @@
         '</section>' +
 
         '<div class="buybar">' +
-          '<div class="stepper" id="ppStepper">' +
-            '<button type="button" data-act="qty" data-v="-1" aria-label="قلل الكمية">−</button>' +
-            '<span id="ppQty">1</span>' +
-            '<button type="button" data-act="qty" data-v="1" aria-label="زود الكمية">+</button>' +
+          '<div class="buybar__total"><span>الإجمالي</span><b id="ppTotal"></b></div>' +
+          '<div class="buybar__row">' +
+            '<div class="stepper" id="ppStepper">' +
+              '<button type="button" data-act="qty" data-v="-1" aria-label="قلل الكمية">−</button>' +
+              '<span id="ppQty">1</span>' +
+              '<button type="button" data-act="qty" data-v="1" aria-label="زود الكمية">+</button>' +
+            '</div>' +
+            '<button type="button" class="buybar__add" id="ppAdd" data-act="add">أضف للسلة</button>' +
           '</div>' +
-          '<button type="button" class="buybar__add" id="ppAdd" data-act="add">أضف للسلة</button>' +
         '</div>' +
 
         '<ul class="trust">' +
@@ -1164,6 +1170,7 @@
 
     refs.qty.textContent = state.qty;
     refs.add.textContent = "أضف للسلة — " + money(unitPrice() * state.qty);
+    if (refs.total) refs.total.textContent = money(unitPrice() * state.qty);
     refs.price.textContent = p.price;
 
     if (refs.ask) {
@@ -1181,7 +1188,7 @@
       img: $("ppImg"), noPhoto: $("ppNoPhoto"), price: $("ppPrice"),
       colourName: $("ppColourName"), swatches: $("ppSwatches"),
       sizeName: $("ppSizeName"), sizes: $("ppSizes"), sizeHint: $("ppSizeHint"),
-      print: $("ppPrint"), printCard: $("ppPrintCard"), qty: $("ppQty"), add: $("ppAdd"), ask: $("ppAsk")
+      print: $("ppPrint"), printCard: $("ppPrintCard"), qty: $("ppQty"), add: $("ppAdd"), ask: $("ppAsk"), total: $("ppTotal")
     };
 
     if (refs.swatches) {
@@ -1191,18 +1198,28 @@
       function addSwatch(c) {
         var b = document.createElement("button");
         b.type = "button";
-        b.className = "sw" + (c.photo && c.printed ? " sw--photo" : "");
+        b.className = "ctile";
         b.setAttribute("data-act", "colour");
         b.setAttribute("data-name", c.name);
         b.setAttribute("aria-label", c.name);
-        if (c.photo && c.printed) {
+        if (c.photo) {
           var im = document.createElement("img");
           im.src = c.photo;
           im.alt = "";
+          im.loading = "lazy";
+          im.decoding = "async";
           b.appendChild(im);
+          guardImage(im);
         } else {
-          b.style.setProperty("--sw", c.hex || "#DDD6CC");
+          var dot = document.createElement("span");
+          dot.className = "ctile__dot";
+          dot.style.background = c.hex || "#DDD6CC";
+          b.appendChild(dot);
         }
+        var nm = document.createElement("span");
+        nm.className = "ctile__name";
+        nm.textContent = c.name;
+        b.appendChild(nm);
         refs.swatches.appendChild(b);
       }
 
