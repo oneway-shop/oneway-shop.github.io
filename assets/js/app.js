@@ -105,6 +105,21 @@
 
   /* a Drive photo can refuse once and then work: try every known form of the link
      before the card gives up and shows the placeholder */
+  /* a smaller candidate for the same photo, so a phone never pulls the big one */
+  function smallPhoto(u) {
+    var v = String(u || "");
+    var m = v.match(/^assets\/img\/([^\/]+)\.webp$/);
+    if (m) return "assets/img/card/" + m[1] + ".webp";
+    if (/=w800$/.test(v)) return v.replace(/=w800$/, "=w400");
+    return "";
+  }
+
+  function photoSet(full, wSmall, wBig, sizes) {
+    var sm = smallPhoto(full);
+    if (!sm) return "";
+    return ' srcset="' + sm + " " + wSmall + 'w, ' + full + " " + wBig + 'w" sizes="' + sizes + '"';
+  }
+
   function driveIdOf(src) {
     var v = String(src || "");
     var m = v.match(/thumbnail\?id=([A-Za-z0-9_-]{10,})/);
@@ -532,7 +547,7 @@
   function cardHtml(p, id) {
     var first = (p.colours || []).filter(function (c) { return c.photo; })[0] || (p.colours || [])[0] || { photo: "" };
     return '<article class="card" role="button" tabindex="0" data-product="' + id + '">' +
-      '<div class="card__media"><img class="card__img" src="' + fastPhoto((first.photo || "").replace("sz=w1000", "sz=w800")) + '" width="760" height="1000" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
+      '<div class="card__media"><img class="card__img" src="' + fastPhoto((first.photo || "").replace("sz=w1000", "sz=w800")) + '"' + photoSet(fastPhoto((first.photo || "").replace("sz=w1000", "sz=w800")), 380, 760, "(max-width: 480px) 46vw, 300px") + ' width="760" height="1000" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
       '<div class="card__info">' +
         '<div class="card__text">' +
           '<h3 class="card__name">' + p.name + '</h3>' +
@@ -630,6 +645,12 @@
   /* the gallery is its own sheet tab: one image per row, in row order, no price, no cart, no button */
   function looksPhoto(v) {
     return /^(https?:)?\/\//.test(v) || /^assets\//.test(v) || /\.(webp|jpe?g|png|gif)(\?|$)/i.test(v);
+  }
+
+  function printSet(u) {
+    var m = String(u || "").match(/^assets\/img\/sets\/([^\/]+)\.jpg$/);
+    if (!m) return "";
+    return ' srcset="assets/img/sets/small/' + m[1] + '.jpg 280w, ' + u + ' 560w" sizes="(max-width: 480px) 31vw, 150px"';
   }
 
   function paintPrintsRows(table) {
@@ -848,7 +869,7 @@
       if (!tokens.length) cells.push(special);
       items.forEach(function (it, i) {
         cells.push('<figure class="prints__item"><a class="prints__open" href="' + it.full + '" data-full="' + it.full + '"' +
-          ' aria-label="افتح الصورة بحجمها الكامل"><img src="' + it.thumb + '" alt="مقترح طباعة رقم ' + it.n + '"' +
+          ' aria-label="افتح الصورة بحجمها الكامل"><img src="' + it.thumb + '"' + printSet(it.thumb) + ' alt="مقترح طباعة رقم ' + it.n + '"' +
           ' loading="lazy" decoding="async" draggable="false"></a></figure>');
       });
       if (!items.length) {
@@ -936,7 +957,7 @@
       /* a section with a single product opens that product straight away; the prints section opens the gallery */
       var href = sec === PRINTS_SEC ? "#prints" : (ids.length === 1 ? "#/p/" + ids[0] : "#/c/" + encodeURIComponent(sec));
       return '<a class="catcard" href="' + href + '">' +
-        '<div class="catcard__media">' + (photo ? '<img src="' + fastPhoto((photo || "").replace("sz=w1000", "sz=w800")) + '" alt="" width="760" height="1000" decoding="async">' : '') + '</div>' +
+        '<div class="catcard__media">' + (photo ? '<img src="' + fastPhoto((photo || "").replace("sz=w1000", "sz=w800")) + '"' + photoSet(fastPhoto((photo || "").replace("sz=w1000", "sz=w800")), 380, 760, "(max-width: 480px) 100vw, 420px") + ' alt="" width="760" height="1000" decoding="async">' : '') + '</div>' +
         '<div class="catcard__body"><h3>' + esc(sec) + '</h3>' +
         '<span class="catcard__go">اتفرج<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5"/><path d="M11 5.8 4.8 12l6.2 6.2"/></svg></span>' +
         '</div></a>';
@@ -1961,7 +1982,7 @@
       var first = p.colours.filter(function (c) { return c.photo; })[0] || p.colours[0] || { photo: "" };
       var card =
         '<article class="card" role="button" tabindex="0" data-product="' + p.id + '">' +
-          '<div class="card__media"><img class="card__img" src="' + fastPhoto((first.photo || "").replace("sz=w1000", "sz=w800")) + '" width="760" height="1000" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
+          '<div class="card__media"><img class="card__img" src="' + fastPhoto((first.photo || "").replace("sz=w1000", "sz=w800")) + '"' + photoSet(fastPhoto((first.photo || "").replace("sz=w1000", "sz=w800")), 380, 760, "(max-width: 480px) 46vw, 300px") + ' width="760" height="1000" alt="' + p.name + (p.desc ? " — " + p.desc : "") + " — Oneway" + '" loading="lazy" decoding="async"></div>' +
           '<div class="card__info">' +
             '<div class="card__text">' +
               '<h3 class="card__name">' + p.name + '</h3>' +
@@ -2311,6 +2332,9 @@
           sheetStamp = text;
           var table = csvRows(text);
           if (!applyData(table)) throw new Error("empty sheet");
+          /* the products tab is the one that matters: paint the grid now,
+             the other tabs fill themselves in when they land */
+          try { renderGroups(); } catch (e) {}
         })
         .catch(function () {
           return fetch(SHEET_FALLBACK, { cache: "no-store" })
