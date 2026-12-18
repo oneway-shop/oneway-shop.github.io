@@ -124,18 +124,16 @@
       var k = lqipKey(img.getAttribute("src"));
       if (!k) return;
       img.setAttribute("data-lq", "1");
-      var box = img.parentElement;
-      if (box) {
-        box.style.backgroundImage = 'url("' + LQIP[k] + '")';
-        box.style.backgroundSize = "cover";
-        box.style.backgroundPosition = "center";
-        box.style.backgroundRepeat = "no-repeat";
-      }
+      /* the stand-in lives on the image element itself, so it is masked and
+         contained exactly like the photo it stands for: no halo, no white box */
+      img.style.backgroundImage = 'url("' + LQIP[k] + '")';
+      img.style.backgroundSize = "contain";
+      img.style.backgroundPosition = "center";
+      img.style.backgroundRepeat = "no-repeat";
       var done = function () {
         img.style.opacity = "1";
-        /* the real photo is on screen: drop the blurred stand-in so the
-           finished frame is exactly what it was before */
-        if (box) { box.style.backgroundImage = "none"; }
+        /* the real photo is on screen: drop the stand-in completely */
+        img.style.backgroundImage = "none";
       };
       if (img.complete && img.naturalWidth) { done(); return; }
       img.style.opacity = "0";
