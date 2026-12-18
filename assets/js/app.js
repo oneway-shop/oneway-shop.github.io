@@ -1153,7 +1153,7 @@
     var pr = document.getElementById("cvPrice");
     var add = document.getElementById("cvAdd");
     if (img) {
-      img.src = c.photo || "";
+      img.src = fastPhoto(String(c.photo || "").replace("sz=w1000", "sz=w800"));
       img.alt = (PRODUCTS[state.id].name || "") + " — " + c.name;
       guardImage(img);
     }
@@ -1249,7 +1249,7 @@
     if (refs.colourName) refs.colourName.textContent = c ? c.name : "";
 
     if (c && c.photo) {
-      refs.img.src = c.photo;
+      refs.img.src = fastPhoto(String(c.photo || "").replace("sz=w1000", "sz=w800"));
       refs.img.classList.remove("photo-blend");
       blendPhoto(refs.img);
       refs.img.alt = p.name + (c.name ? " — اللون " + c.name : "") + (p.desc ? " — " + p.desc : "") + " — Oneway";
@@ -1335,7 +1335,8 @@
         b.setAttribute("aria-label", c.name);
         if (c.photo) {
           var im = document.createElement("img");
-          im.src = c.photo;
+          var swSrc = fastPhoto(String(c.photo).replace("sz=w1000", "sz=w800")).replace(/=w800$/, "=w200");
+          im.src = smallPhoto(swSrc) || swSrc;
           im.alt = "";
           im.loading = "lazy";
           im.decoding = "async";
