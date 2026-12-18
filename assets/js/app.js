@@ -117,7 +117,9 @@
   function photoSet(full, wSmall, wBig, sizes) {
     var sm = smallPhoto(full);
     if (!sm) return "";
-    return ' srcset="' + sm + " " + wSmall + 'w, ' + full + " " + wBig + 'w" sizes="' + sizes + '"';
+    var mid = sm.replace("/card/", "/card540/");
+    var midPart = (mid !== sm && wBig > 600) ? mid + " 540w, " : "";
+    return ' srcset="' + sm + " " + wSmall + 'w, ' + midPart + full + " " + wBig + 'w" sizes="' + sizes + '"';
   }
 
   function driveIdOf(src) {
@@ -650,9 +652,9 @@
   function printSet(u) {
     var v = String(u || "");
     var m = v.match(/^assets\/img\/sets\/([^\/]+)\.jpg$/);
-    if (m) return ' srcset="assets/img/sets/small/' + m[1] + '.jpg 280w, ' + v + ' 560w" sizes="(max-width: 480px) 31vw, 150px"';
+    if (m) return ' srcset="assets/img/sets/small/' + m[1] + '.jpg 280w, assets/img/sets/mid/' + m[1] + '.webp 360w, ' + v + ' 560w" sizes="(max-width: 480px) 31vw, 150px"';
     m = v.match(/^assets\/prints\/thumbs\/([^\/]+)\.webp$/);
-    if (m) return ' srcset="assets/prints/thumbs/small/' + m[1] + '.webp 240w, ' + v + ' 480w" sizes="(max-width: 480px) 31vw, 150px"';
+    if (m) return ' srcset="assets/prints/thumbs/small/' + m[1] + '.webp 240w, assets/prints/thumbs/mid/' + m[1] + '.webp 360w, ' + v + ' 480w" sizes="(max-width: 480px) 31vw, 150px"';
     return "";
   }
 
