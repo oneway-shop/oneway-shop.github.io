@@ -2714,11 +2714,20 @@ try{(function(){var run=function(){var N="oneway-shop",A="https://abacus.jasonca
   /* after the page is usable, quietly fill the cache with the photos it showed,
      so the next visit has them before they are asked for */
   function warmImages() {
+    try {
+      var cn = navigator.connection || {};
+      if (cn.saveData || /(^|-)2g$/.test(cn.effectiveType || "")) return;
+    } catch (e) {}
     var urls = [];
+    var limit = Math.max(2, Math.round(innerHeight * 2));
     Array.prototype.forEach.call(document.querySelectorAll("img"), function (i) {
       var v = i.getAttribute("src");
-      if (v && v.indexOf("data:") !== 0 && urls.indexOf(v) === -1) urls.push(v);
+      if (!v || v.indexOf("data:") === 0 || urls.indexOf(v) !== -1) return;
+      var r = i.getBoundingClientRect();
+      if (r.top > limit) return;          /* only what the next screen will show */
+      urls.push(v);
     });
+    urls = urls.slice(0, 10);
     var at = 0;
     function next() {
       if (at >= urls.length) return;
