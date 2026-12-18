@@ -648,9 +648,12 @@
   }
 
   function printSet(u) {
-    var m = String(u || "").match(/^assets\/img\/sets\/([^\/]+)\.jpg$/);
-    if (!m) return "";
-    return ' srcset="assets/img/sets/small/' + m[1] + '.jpg 280w, ' + u + ' 560w" sizes="(max-width: 480px) 31vw, 150px"';
+    var v = String(u || "");
+    var m = v.match(/^assets\/img\/sets\/([^\/]+)\.jpg$/);
+    if (m) return ' srcset="assets/img/sets/small/' + m[1] + '.jpg 280w, ' + v + ' 560w" sizes="(max-width: 480px) 31vw, 150px"';
+    m = v.match(/^assets\/prints\/thumbs\/([^\/]+)\.webp$/);
+    if (m) return ' srcset="assets/prints/thumbs/small/' + m[1] + '.webp 240w, ' + v + ' 480w" sizes="(max-width: 480px) 31vw, 150px"';
+    return "";
   }
 
   function paintPrintsRows(table) {
