@@ -2337,9 +2337,6 @@
           sheetStamp = text;
           var table = csvRows(text);
           if (!applyData(table)) throw new Error("empty sheet");
-          /* the products tab is the one that matters: paint the grid now,
-             the other tabs fill themselves in when they land */
-          try { renderGroups(); } catch (e) {}
         })
         .catch(function () {
           return fetch(SHEET_FALLBACK, { cache: "no-store" })
