@@ -1734,7 +1734,8 @@
         "&pay=" + encodeURIComponent(checkout.prepay ? "دفعت مقدمًا" : "عند الاستلام") +
         "&items=" + encodeURIComponent(JSON.stringify(items)) +
         "&ship=" + ship + "&total=" + total +
-        "&note=" + encodeURIComponent(noteOut);
+        "&note=" + encodeURIComponent(noteOut) +
+        "&design=" + encodeURIComponent(designId || "");
       var ctl = window.AbortController ? new AbortController() : null;
       var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
       fetch(ORDER_EP + "?" + qs, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
