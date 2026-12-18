@@ -131,7 +131,12 @@
         box.style.backgroundPosition = "center";
         box.style.backgroundRepeat = "no-repeat";
       }
-      var done = function () { img.style.opacity = "1"; };
+      var done = function () {
+        img.style.opacity = "1";
+        /* the real photo is on screen: drop the blurred stand-in so the
+           finished frame is exactly what it was before */
+        if (box) { box.style.backgroundImage = "none"; }
+      };
       if (img.complete && img.naturalWidth) { done(); return; }
       img.style.opacity = "0";
       img.style.transition = "opacity .22s";
