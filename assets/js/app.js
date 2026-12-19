@@ -454,6 +454,13 @@
   }
 
   function shippingInfo() {
+    /* what the governorate box shows is what gets charged: if it still says
+       «اختار المحافظة» (or cannot show a saved value), no shipping is assumed */
+    var sel = document.querySelector('select[data-field="gov"]');
+    if (sel) {
+      var shown = sel.value || "";
+      if (shown !== checkout.gov) { checkout.gov = shown; saveCheckout(); }
+    }
     var t = townMatch();
     if (t) return { kind: t.price > 0 ? "town" : "free", price: t.price, label: t.label };
 
