@@ -1550,8 +1550,6 @@ img.is-broken { opacity: 0; }
 .cartpage__info i { display: block; margin-top: 3px; font-style: normal; font-size: 9.5px; font-weight: 700; color: var(--burgundy); opacity: 0.7; }
 
 .tile-sec { display: contents; }
-.grid--tiles .tile-sec > .card:only-child { grid-column: 1 / -1; }
-.grid--tiles .tile-sec > .card:only-child .card__media { max-width: 62%; margin-inline: auto; }
 
 /* ================= product page v2: colour tiles ================= */
 
