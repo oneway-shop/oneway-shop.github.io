@@ -1124,10 +1124,6 @@
           '</div>' +
         '</div>' +
 
-        '<div class="pp__side" id="ppSide" hidden>' +
-          '<button type="button" class="pp__side-btn" data-act="side" data-v="front" aria-pressed="true">أمامي</button>' +
-          '<button type="button" class="pp__side-btn" data-act="side" data-v="back" aria-pressed="false">خلفي</button>' +
-        '</div>' +
 
         '<div class="pp__head">' +
           '<h2 class="pp__title">' + p.name + '</h2>' +
@@ -1312,25 +1308,6 @@
       refs.noPhoto.hidden = false;
     }
 
-    /* صورة خلفية: الزرارين يظهروا بس لما اللون ده عنده صورة خلفية في الشيت */
-    var sideBox = document.getElementById("ppSide");
-    var backUrl = (c && c.photoBack) || "";
-    if (!backUrl) state.side = "front";
-    if (sideBox) {
-      sideBox.hidden = !backUrl;
-      Array.prototype.forEach.call(sideBox.querySelectorAll("button"), function (b) {
-        b.setAttribute("aria-pressed", b.getAttribute("data-v") === (state.side || "front") ? "true" : "false");
-      });
-    }
-    if (backUrl && state.side === "back" && c && c.photo) {
-      refs.img.src = fastPhoto(String(backUrl).replace("sz=w1000", "sz=w800"));
-      refs.img.classList.remove("photo-blend");
-      blendPhoto(refs.img);
-      refs.img.alt = p.name + (c.name ? " — اللون " + c.name : "") + " — من ورا — Oneway";
-      refs.img.hidden = false;
-      refs.noPhoto.hidden = true;
-    }
-
     Array.prototype.forEach.call(refs.swatches.querySelectorAll("button"), function (b) {
       b.setAttribute("aria-pressed", c && b.getAttribute("data-name") === c.name ? "true" : "false");
     });
@@ -1376,7 +1353,7 @@
   function openProduct(id) {
     var p = PRODUCTS[id];
     if (!p) { return; }   /* data may still be loading: keep the hash and retry after load */
-    state = { id: id, colour: (p.colours && p.colours[0]) || null, size: (p.sizes && p.sizes[0]) || SIZES[0], sizePicked: false, print: false, qty: 1, side: "front" };
+    state = { id: id, colour: (p.colours && p.colours[0]) || null, size: (p.sizes && p.sizes[0]) || SIZES[0], sizePicked: false, print: false, qty: 1 };
 
     viewProduct.innerHTML = tplProduct(p);
     applyLqip(viewProduct);
@@ -1473,13 +1450,6 @@
       for (var i = 0; i < p.colours.length; i++) {
         if (p.colours[i].name === name) { state.colour = p.colours[i]; break; }
       }
-      state.side = "front";
-      paintProduct();
-      return;
-    }
-
-    if (act === "side") {
-      state.side = el.getAttribute("data-v") === "back" ? "back" : "front";
       paintProduct();
       return;
     }
