@@ -1042,6 +1042,7 @@
     var m = h.match(/^#\/p\/(.+)$/);
     if (m) {
       openProduct(decodeURIComponent(m[1]));
+      seoProduct(decodeURIComponent(m[1]));
       return;
     }
     if (h === "#/cats") { renderCats(); showView("cats"); window.scrollTo(0, 0); return; }
@@ -1050,9 +1051,10 @@
     if (mc) {
       var sname = decodeURIComponent(mc[1]);
       if (sname === PRINTS_SEC) { location.hash = "#prints"; return; }
-      renderCat(sname); showView("cat"); window.scrollTo(0, 0); return;
+      renderCat(sname); seoSection(sname); showView("cat"); window.scrollTo(0, 0); return;
     }
     if (h === "#/cart") {
+      setSEO("السلة — Oneway", "سلة مشترياتك من Oneway. الدفع عند الاستلام والتوصيل لكل محافظات مصر.");
       renderCart();
       showView("cart");
       window.scrollTo(0, 0);
@@ -1065,11 +1067,44 @@
       return;
     }
     showView("home");
+    setSEO(SEO_HOME[0], SEO_HOME[1]);
     revealCollection();   /* the models grid lives on home now, under the promo banner */
     if (h === "#collection" || h === "#hoodies" || h === "#pants") {
       var target = $(h.slice(1)) || $("collection");
       if (target) setTimeout(function () { target.scrollIntoView({ block: "start" }); }, 30);
     }
+  }
+
+
+  /* ---------- SEO: title + description per route ---------- */
+  var SEO_HOME = ["Oneway ون واي | هودي وسويت شيرت وبولو وبنطلون رجالي في مصر", "ملابس رجالي من Oneway (ون واي): هودي، سويت شيرت، بولو وبنطلون وايد ليج بمقاسات M–XXL، وطباعة على ذوقك. دفع عند الاستلام وتوصيل لكل محافظات مصر."];
+  var SEO_SEC = {
+    "هودي": ["هودي رجالي — Oneway ون واي | هوديز قطن بألوان كتير ومقاسات M–XXL", "هوديز رجالي من Oneway بقماش قطن تقيل، ألوان كتير ومقاسات M–XXL. طباعة على ذوقك +50 ج.م، دفع عند الاستلام وتوصيل لكل محافظات مصر."],
+    "راوند": ["سويت شيرت راوند رجالي — Oneway | ألوان ومقاسات M–XXL", "سويت شيرت راوند رجالي من Oneway، ألوان كتير ومقاسات M–XXL. اطلب بلونك ومقاسك، دفع عند الاستلام وتوصيل لكل محافظات مصر."],
+    "بولو": ["بولو رجالي — Oneway | هودي بولو بياقة وألوان كتير", "بولو رجالي من Oneway (هودي بولو) بياقة وألوان كتير، مقاسات M–XXL. دفع عند الاستلام وتوصيل لكل محافظات مصر."],
+    "بنطلون": ["بنطلون وايد ليج رجالي — Oneway | ألوان ومقاسات M–XXL", "بنطلون وايد ليج رجالي من Oneway بألوان كتير ومقاسات M–XXL. دفع عند الاستلام وتوصيل لكل محافظات مصر."]
+  };
+  var SEO_SET_DESC = "طقم كامل من Oneway: القطعة والبنطلون مع بعض بلون واحد، مقاسات M–XXL. دفع عند الاستلام وتوصيل لكل محافظات مصر.";
+
+  function setSEO(t, d) {
+    if (t) document.title = t;
+    var m = document.querySelector('meta[name="description"]'); if (m && d) m.setAttribute("content", d);
+    var ot = document.querySelector('meta[property="og:title"]'); if (ot && t) ot.setAttribute("content", t);
+    var od = document.querySelector('meta[property="og:description"]'); if (od && d) od.setAttribute("content", d);
+  }
+  function seoSection(name) {
+    if (SEO_SEC[name]) { setSEO(SEO_SEC[name][0], SEO_SEC[name][1]); return; }
+    if (String(name || "").indexOf("سوت") === 0) {
+      setSEO("طقم " + String(name).replace("سوت كامل", "").replace("سوت", "").trim() + " — Oneway | سوت كامل", SEO_SET_DESC);
+      return;
+    }
+    setSEO(name + " — Oneway", SEO_SET_DESC);
+  }
+  function seoProduct(id) {
+    var p = PRODUCTS[id]; if (!p) return;
+    var sec = p.section || "";
+    setSEO(p.name + " — " + sec + " من Oneway | " + p.price + " ج.م",
+      p.name + " من Oneway بلون " + (state && state.colour ? state.colour.name : "") + " ومقاس " + (state && state.size ? state.size : "") + "، بسعر " + p.price + " ج.م. دفع عند الاستلام وتوصيل لكل محافظات مصر.");
   }
 
   window.addEventListener("hashchange", route);

@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://oneway-shop.github.io/</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -29,6 +29,16 @@
     <image:image>
       <image:loc>https://oneway-shop.github.io/assets/img/oneway-polo-nowhite.png</image:loc>
       <image:title>سويت شيرت بياقة بولو أبيض مع طباعة NO DAYS OFF من Oneway</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://oneway-wear.web.app/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://oneway-shop.github.io/assets/img/og.jpg</image:loc>
+      <image:title>Oneway — هوديز وسويت شيرتات</image:title>
     </image:image>
   </url>
 </urlset>
