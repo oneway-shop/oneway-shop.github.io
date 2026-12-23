@@ -2464,14 +2464,14 @@
           "@type": "Product",
           "name": p.name,
           "description": p.desc || p.name,
-          "image": "https://oneway-wear.web.app/" + ((p.colours[0] && p.colours[0].photo) || "assets/img/og.jpg"),
+          "image": "https://oneway-shop.github.io/" + ((p.colours[0] && p.colours[0].photo) || "assets/img/og.jpg"),
           "brand": { "@type": "Brand", "name": "Oneway" },
           "offers": {
             "@type": "Offer",
             "price": String(p.price),
             "priceCurrency": "EGP",
             "availability": "https://schema.org/InStock",
-            "url": "https://oneway-wear.web.app/"
+            "url": "https://oneway-shop.github.io/"
           }
         }
       });
