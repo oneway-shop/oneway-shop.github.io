@@ -1732,8 +1732,9 @@ body.cv-open .topbar { visibility: hidden; }
 .cform__pick:active { opacity: .9; }
 
 /* ---------- promo video under the hero ---------- */
-.promo-video { width: min(760px, calc(100% - 28px)); margin: 18px auto 0; border-radius: 26px; overflow: hidden; background: #120d0b; }
-.promo-video__el { display: block; width: 100%; height: auto; }
-.promo-video__el--v { max-height: 76vh; object-fit: cover; }
-.promo-video__el--h { aspect-ratio: 16 / 9; object-fit: cover; }
-.promo-video__el[hidden] { display: none; }
+.promo-video { display: flex; justify-content: center; margin: 18px auto 0; width: min(760px, calc(100% - 28px)); }
+.promo-video__el { display: block; width: 100%; max-width: 420px; height: auto; border-radius: 26px; background: #120d0b; object-fit: cover; }
+@media (max-width: 719px) {
+  .promo-video { width: calc(100% - 28px); }
+  .promo-video__el { max-width: none; border-radius: 22px; }
+}
