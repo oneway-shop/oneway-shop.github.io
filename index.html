@@ -104,6 +104,11 @@
 .acct__form { display:grid; gap:12px; }
 .acct__row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .acct__btn { width:100%; margin-top:4px; }
+.acct__gbtn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:48px; border:1px solid var(--hairline,#e8dede); background:#fff; border-radius:14px; color:#3c4043; font-family:inherit; font-size:14.5px; font-weight:800; cursor:pointer; }
+.acct__gbtn:disabled { opacity:.6; }
+.acct__gbtn svg { width:20px; height:20px; flex:0 0 auto; }
+.acct__or { display:flex; align-items:center; gap:10px; margin:0; color:var(--muted-soft); font-size:11.5px; }
+.acct__or::before, .acct__or::after { content:""; flex:1 1 auto; height:1px; background:var(--hairline,#e8dede); }
 .acct__note { font-size:11.5px; color:var(--muted-soft); text-align:center; line-height:1.7; margin:10px 0 0; }
 .acct__card { background:var(--card); border-radius:22px; padding:18px 16px; }
 .acct__who { display:flex; align-items:center; gap:12px; }
@@ -1495,6 +1500,86 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
       '</select>';
   }
 
+  /* ---------- الدخول بجوجل ---------- */
+  var GOOG_CFG = { apiKey: "AIzaSyCh6S9UrMJCVcYGTNVHXEIP9a1M0KxxIOY", authDomain: "oneway-wear.firebaseapp.com",
+                   projectId: "oneway-wear", storageBucket: "oneway-wear.firebasestorage.app",
+                   messagingSenderId: "1012403802892", appId: "1:1012403802892:web:514b1a0d0aa8cd4d0a2f29" };
+  var fbPromise = null;
+  function googleBtn(label) {
+    return '<button class="acct__gbtn" type="button" id="acctGoogle">' +
+      '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>' +
+      '<span>' + esc(label) + '</span></button>';
+  }
+  /* the Google SDK loads the first time the customer taps the button, so the page stays light */
+  function loadFb() {
+    if (window.firebase && window.firebase.auth) return Promise.resolve(window.firebase);
+    if (fbPromise) return fbPromise;
+    function add(src) {
+      return new Promise(function (ok, no) {
+        var sc = document.createElement("script");
+        sc.src = src; sc.async = true;
+        sc.onload = function () { ok(); };
+        sc.onerror = function () { no(new Error("net")); };
+        document.head.appendChild(sc);
+      });
+    }
+    fbPromise = add("https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js")
+      .then(function () { return add("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"); })
+      .then(function () {
+        if (!firebase.apps.length) firebase.initializeApp(GOOG_CFG);
+        return firebase;
+      })
+      .catch(function (e) { fbPromise = null; throw e; });
+    return fbPromise;
+  }
+  function fbToken() {
+    return loadFb().then(function (fb) {
+      var u = fb.auth().currentUser;
+      if (!u) throw new Error("noauth");
+      return u.getIdToken();
+    });
+  }
+  function googleFlow(btn) {
+    if (busy) return;
+    var label = btn ? btn.innerHTML : "";
+    busy = true;
+    if (btn) { btn.disabled = true; btn.textContent = "بنجهز جوجل…"; }
+    var restore = function (msg) {
+      busy = false;
+      if (btn) { btn.disabled = false; btn.innerHTML = label; }
+      if (msg) noteEdit(msg);
+    };
+    loadFb().then(function (fb) {
+      var prov = new fb.auth.GoogleAuthProvider();
+      prov.setCustomParameters({ prompt: "select_account" });
+      return fb.auth().signInWithPopup(prov);
+    }).then(function (res) {
+      return res && res.user ? res.user.getIdToken() : "";
+    }).then(function (tok) {
+      if (!tok) throw new Error("notoken");
+      return api("action=gauth&cred=" + encodeURIComponent(tok));
+    }).then(function (d) {
+      if (d && d.ok === true) {
+        put({ first: d.first || "", last: d.last || "", phone: d.phone || "", gov: d.gov || "",
+              addr: d.addr || "", email: d.email || "", ava: d.ava || "", google: 1 });
+        busy = false;
+        try { if (window.OW_askPush && d.phone) window.OW_askPush(); } catch (e) {}
+        go(d.newacc ? "personal" : "profile");
+        if (d.newacc) setTimeout(function () { noteEdit("حسابك اتعمل بجوجل — كمّل رقم تلفونك وعنوانك عشان الطلبات."); }, 80);
+        return;
+      }
+      var e1 = (d && (d.err || d.error)) || "";
+      restore(e1 === "unverified" ? "الإيميل ده مش متأكد عند جوجل — جرب إيميل تاني."
+        : (e1 === "bademail" ? "الإيميل ده مش صالح." : "مش قادرين ندخلك بجوجل دلوقتي — جرب تاني أو ادخل بالإيميل."));
+    }).catch(function (e) {
+      var code = (e && e.code) || "";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") { restore(""); return; }
+      if (code === "auth/network-request-failed") { restore("النت فصل — جرب تاني."); return; }
+      if (code === "auth/unauthorized-domain") { restore("جوجل مش مسموح للموقع ده دلوقتي — كلمنا."); return; }
+      restore("جوجل مفتحش — جرب تاني، أو ادخل بالإيميل وكلمة السر.");
+    });
+  }
+
   function tplGate() {
     return '<div class="acct__intro"><p>ادخل على حسابك، أو اعمل حساب جديد في دقيقة.</p></div>' +
       '<div class="acct__form">' +
@@ -1526,6 +1611,8 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
         '<label class="field"><span class="field__label">الإيميل</span>' +
           '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="email" value="' + esc(a.email) + '" placeholder="name@mail.com" dir="ltr">' +
           '<span class="field__err" id="err-email" hidden></span></label>' +
+        googleBtn("سجّل بجوجل") +
+        '<div class="acct__or"><span>أو بالإيميل</span></div>' +
         '<label class="field"><span class="field__label">كلمة السر</span>' +
           '<input class="field__input" type="password" data-a="pass" value="" placeholder="٦ حروف أو أكتر" autocomplete="new-password" dir="ltr">' +
           '<span class="field__err" id="err-pass" hidden></span></label>' +
@@ -1542,6 +1629,8 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
         '<label class="field"><span class="field__label">الإيميل</span>' +
           '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="lemail" value="' + esc(a.email) + '" placeholder="name@mail.com" dir="ltr">' +
           '<span class="field__err" id="err-lemail" hidden></span></label>' +
+        googleBtn("سجّل بجوجل") +
+        '<div class="acct__or"><span>أو بالإيميل</span></div>' +
         '<label class="field"><span class="field__label">كلمة السر</span>' +
           '<input class="field__input" type="password" data-a="lpass" value="" autocomplete="current-password" dir="ltr">' +
           '<span class="field__err" id="err-lpass" hidden></span></label>' +
@@ -1555,7 +1644,7 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
   /* signing out asks for the password first: a stolen phone cannot drop the session */
   function tplLogout(a) {
     a = a || {};
-    if (!a.email) {
+    if (!a.email || a.google) {
       return '<div class="acct__intro"><p>تحب تخرج من حسابك؟</p></div>' +
         '<div class="acct__form">' +
           '<button class="btn btn--solid acct__btn" type="button" id="acctLogoutNow">اخرج</button>' +
@@ -1876,9 +1965,9 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
         '<label class="field"><span class="field__label">العنوان</span>' +
           '<textarea class="field__input" rows="3" data-a="addr" placeholder="المدينة أو الحي، الشارع، رقم العمارة">' + esc(a.addr) + '</textarea>' +
           '<span class="field__err" id="err-addr" hidden></span></label>' +
-        '<label class="field"><span class="field__label">كلمة السر</span>' +
+        (a.google ? '' : '<label class="field"><span class="field__label">كلمة السر</span>' +
           '<input class="field__input" type="password" data-a="pass" value="" autocomplete="current-password" dir="ltr">' +
-          '<span class="field__err" id="err-pass" hidden></span></label>' +
+          '<span class="field__err" id="err-pass" hidden></span></label>') +
         '<button class="btn btn--solid acct__btn" type="button" id="acctSave">حفظ العنوان</button>' +
         '<p class="acct__note">العنوان ده هو اللي بيتكتب لوحده في صفحة الطلب.</p>' +
       '</div>';
@@ -1903,12 +1992,13 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
       '<label class="field"><span class="field__label">الإيميل</span>' +
         '<input class="field__input" type="email" inputmode="email" autocapitalize="off" autocomplete="email" spellcheck="false" data-a="email" value="' + esc(a.email) + '" dir="ltr">' +
         '<span class="field__err" id="err-email" hidden></span></label>' +
-      '<p class="acct__note acct__note--link"><button class="acct__link" type="button" id="acctChEmail">' + (a.email ? "تغيير الإيميل" : "إضافة إيميل وكلمة سر") + '</button></p>' +
+      (a.google ? '' : '<p class="acct__note acct__note--link"><button class="acct__link" type="button" id="acctChEmail">' + (a.email ? "تغيير الإيميل" : "إضافة إيميل وكلمة سر") + '</button></p>') +
+      (a.google ? '<p class="acct__note">دخولك بحساب جوجل — مفيش كلمة سر.</p>' :
       '<label class="field"><span class="field__label">كلمة السر الحالية</span>' +
         '<input class="field__input" type="password" data-a="pass" value="" autocomplete="current-password" dir="ltr">' +
         '<span class="field__err" id="err-pass" hidden></span></label>' +
       '<label class="field"><span class="field__label">كلمة سر جديدة <em>(اختياري)</em></span>' +
-        '<input class="field__input" type="password" data-a="newpass" value="" autocomplete="new-password" dir="ltr"></label>' +
+        '<input class="field__input" type="password" data-a="newpass" value="" autocomplete="new-password" dir="ltr"></label>') +
       '<button class="btn btn--solid acct__btn" type="button" id="acctSave">حفظ التعديل</button>' +
       '<p class="acct__note">لو غيّرت رقمك، الطلبات القديمة تفضل على الرقم القديم.</p>' +
     '</div>';
@@ -2313,7 +2403,8 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
     if (gov.length < 2) { err("err-gov", "اختار المحافظة"); bad = true; }
     if (addr.length < 5) { err("err-addr", "اكتب الشارع ورقم العمارة"); bad = true; }
     if (!emailOk(email)) { err("err-email", EMAIL_MSG); bad = true; }
-    if (mode !== "signup" && pass.length < 6) { err("err-pass", "اكتب كلمة السر اللي مسجل بيها"); bad = true; }
+    var accG = !!(get() || {}).google;   /* حساب جوجل: مفيش كلمة سر، والتأكيد بيجي من توكن جوجل */
+    if (mode !== "signup" && !accG && pass.length < 6) { err("err-pass", "اكتب كلمة السر اللي مسجل بيها"); bad = true; }
     if (newpass && newpass.length < 6) { err("err-pass", "كلمة السر الجديدة ٦ حروف أو أكتر"); bad = true; }
     if (bad) return;
 
@@ -2352,6 +2443,34 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
     var btn = document.getElementById("acctSave");
     if (btn) { btn.disabled = true; btn.textContent = "بنحفظ…"; }
     busy = true;
+
+    /* حساب جوجل: الحفظ بيتأكد من توكن جوجل، مش من كلمة سر */
+    if (accG) {
+      var gLabel = (page === "address" ? "حفظ العنوان" : "حفظ التعديل");
+      fbToken().then(function (tok) {
+        return api("action=gsave&cred=" + encodeURIComponent(tok) +
+          "&first=" + encodeURIComponent(first) + "&last=" + encodeURIComponent(last) +
+          "&phone=" + encodeURIComponent(phone) + "&gov=" + encodeURIComponent(gov) +
+          "&addr=" + encodeURIComponent(addr));
+      }).then(function (d) {
+        busy = false;
+        if (d && d.ok === true) {
+          put({ first: d.first || first, last: d.last || last, phone: d.phone || phone, gov: d.gov || gov,
+                addr: d.addr || addr, email: d.email || email, ava: String((get() || {}).ava || ""), google: 1 });
+          page = "profile"; render(); syncHash(page);
+          return;
+        }
+        if (btn) { btn.disabled = false; btn.textContent = gLabel; }
+        var eG = (d && (d.err || d.error)) || "";
+        err("err-phone", eG === "taken" ? "الرقم ده مسجل على حساب تاني — لو رقمك، كلمنا في الدردشة."
+          : (eG === "phone" ? "اكتب رقم تلفون مصري صحيح، مثال 01012345678" : "مش قادرين نحفظ دلوقتي — جرب تاني بعد لحظة."));
+      }).catch(function () {
+        busy = false;
+        if (btn) { btn.disabled = false; btn.textContent = gLabel; }
+        err("err-phone", "مقدرناش نحفظ — اتأكد من النت وجرب تاني.");
+      });
+      return;
+    }
 
     var qs = "action=signup&first=" + encodeURIComponent(first) + "&last=" + encodeURIComponent(last) +
              "&phone=" + encodeURIComponent(phone) + "&gov=" + encodeURIComponent(gov) +
@@ -2468,6 +2587,7 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 
     if (t.closest("#gateLogin")) { go("login"); return; }
     if (t.closest("#gateSignup")) { go("signup"); return; }
+    if (t.closest("#acctGoogle")) { googleFlow(t.closest("#acctGoogle")); return; }
 
     /* forgot password: the email alone, then a code, then a new password */
     if (t.closest("#acctForgot")) { vmode = "forgot"; vmail = ""; vcodeErr = ""; go("forgot"); return; }
@@ -2680,8 +2800,12 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
       var accL = get() || {};
       var pin = body.querySelector('[data-a="outpass"]');
       var pv2 = pin ? pin.value : "";
-      var outNow = function () { clear(); clearCodeState(); vmode = ""; vchstep = 0; vmail = ""; go("gate"); };
+      var outNow = function () {
+        try { if (window.firebase && firebase.auth) firebase.auth().signOut(); } catch (eGOut) {}
+        clear(); clearCodeState(); vmode = ""; vchstep = 0; vmail = ""; go("gate");
+      };
       if (!accL.email) { outNow(); return; }               /* no address on the account: nothing to check */
+      if (accL.google) { outNow(); return; }               /* جوجل: الخروج من غير كلمة سر */
       clearErrs();
       if (pv2.length < 6) { err("err-outpass", "اكتب كلمة السر"); return; }
       lgb.disabled = true; lgb.textContent = "بنتأكد…";
