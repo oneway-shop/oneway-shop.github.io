@@ -38,7 +38,7 @@
 <link rel="icon" href="assets/img/icon-192.png?v=52" sizes="192x192" type="image/png">
 <link rel="preload" as="image" href="assets/img/black-hoodie.webp" fetchpriority="high">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/css/style.css?v=76">
+<link rel="stylesheet" href="assets/css/style.css?v=77">
 
 <script type="application/ld+json">
 {
@@ -3143,7 +3143,6 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
       v.setAttribute("src", v.getAttribute("data-src"));
       v.load();
     }
-    if (v.getAttribute("src")) v.className = "promo-reel__el on";
   }
   function center(i) {
     var c = cards[i], r, rr, delta;
@@ -3167,6 +3166,9 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
   }
   vids.forEach(function (v, i) {
     v.addEventListener("ended", function () { if (i === active) play(i + 1); });
+    /* الكارت بيفضل على صورته لحد ما الفيديو يبقى جاهز يرسم، مش بيفضل فاضي */
+    v.addEventListener("loadeddata", function () { v.className = "promo-reel__el on"; });
+    v.addEventListener("playing", function () { v.className = "promo-reel__el on"; });
   });
 
   function openLb(i) {
