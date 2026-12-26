@@ -1735,8 +1735,9 @@ body.cv-open .topbar { visibility: hidden; }
 .promo-reels { margin: 16px auto 0; width: min(760px, calc(100% - 28px)); }
 .promo-reels__row { display: flex; justify-content: safe center; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 0 2px 2px; }
 .promo-reels__row::-webkit-scrollbar { display: none; }
-.promo-reel { flex: 0 0 128px; width: 128px; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; scroll-snap-align: start; background: #120d0b; position: relative; }
-.promo-reel__el { display: block; width: 100%; height: 100%; object-fit: cover; }
+.promo-reel { flex: 0 0 128px; width: 128px; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; scroll-snap-align: start; background: #120d0b center / cover no-repeat; position: relative; }
+.promo-reel__el { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+.promo-reel__el.on { opacity: 1; }
 .promo-reel { cursor: pointer; }
 .reel-lb { position: fixed; inset: 0; z-index: 9500; background: rgba(10, 6, 8, .93); display: flex; align-items: center; justify-content: center; padding: 18px; }
 .reel-lb video { width: auto; height: auto; max-width: min(92vw, 460px); max-height: 86vh; aspect-ratio: 9 / 16; border-radius: 18px; background: #000; }
