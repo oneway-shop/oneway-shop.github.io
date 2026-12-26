@@ -38,7 +38,7 @@
 <link rel="icon" href="assets/img/icon-192.png?v=52" sizes="192x192" type="image/png">
 <link rel="preload" as="image" href="assets/img/black-hoodie.webp" fetchpriority="high">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/css/style.css?v=72">
+<link rel="stylesheet" href="assets/css/style.css?v=73">
 
 <script type="application/ld+json">
 {
@@ -465,8 +465,16 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
       </div>
     </section>
 
-    <section class="promo-video" aria-label="فيديو تشكيلة Oneway">
-      <video class="promo-video__el" id="promoVideo" src="assets/video/promo.mp4" poster="assets/video/poster-v2.jpg" muted autoplay loop playsinline preload="metadata" disablepictureinpicture aria-label="فيديو تشكيلة Oneway"></video>
+    <section class="promo-reels" aria-label="فيديوهات Oneway">
+      <div class="promo-reels__track" id="promoReels">
+        <div class="promo-reel">
+          <video class="promo-reel__el" id="promoVideo" src="assets/video/promo.mp4" poster="assets/video/poster-v2.jpg" muted autoplay loop playsinline preload="metadata" disablepictureinpicture aria-label="فيديو تشكيلة Oneway"></video>
+        </div>
+        <div class="promo-reel">
+          <video class="promo-reel__el" id="promoVideo2" data-src="assets/video/reel-2.mp4" poster="assets/video/poster-2.jpg" muted loop playsinline preload="none" disablepictureinpicture aria-label="فيديو ألوان الهودي من Oneway"></video>
+        </div>
+      </div>
+      <div class="promo-reels__dots" id="promoReelsDots" aria-hidden="true"><i class="on"></i><i></i></div>
     </section>
 
     <section class="collection" id="collection" hidden>
@@ -3112,6 +3120,53 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 .updbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .updbar:active{transform:translateX(-50%) scale(.97)}
 </style>
+<script>
+/* شريط الفيديوهات: الفيديو التاني بيتحمّل أول ما العميل يسحب عليه، ومش بياخد من سرعة الصفحة */
+(function () {
+  var track = document.getElementById("promoReels");
+  if (!track) return;
+  var dots = document.querySelectorAll("#promoReelsDots i");
+  var vids = [].slice.call(track.querySelectorAll("video"));
+  var reels = [].slice.call(track.children);
+  function load(v) {
+    if (v && v.getAttribute("data-src") && !v.getAttribute("src")) {
+      v.setAttribute("src", v.getAttribute("data-src"));
+      v.load();
+    }
+  }
+  var tmr = 0;
+  function sync() {
+    var box = track.getBoundingClientRect();
+    var mid = box.left + box.width / 2;
+    var idx = 0, best = 1e9;
+    reels.forEach(function (el, i) {
+      var r = el.getBoundingClientRect();
+      var d = Math.abs(r.left + r.width / 2 - mid);
+      if (d < best) { best = d; idx = i; }
+    });
+    dots.forEach(function (d, i) { d.className = i === idx ? "on" : ""; });
+    vids.forEach(function (v, i) {
+      if (i === idx) {
+        load(v);
+        var pr = v.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      } else { try { v.pause(); } catch (e) {} }
+    });
+  }
+  track.addEventListener("scroll", function () {
+    clearTimeout(tmr); tmr = setTimeout(sync, 90);
+  }, { passive: true });
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting) { sync(); return; }
+        vids.forEach(function (v) { try { v.pause(); } catch (x) {} });
+      });
+    }, { threshold: 0.5 }).observe(track);
+  }
+  sync();
+})();
+</script>
 </body>
 </html>
 <style>
