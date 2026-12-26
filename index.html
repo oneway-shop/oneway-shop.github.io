@@ -38,7 +38,7 @@
 <link rel="icon" href="assets/img/icon-192.png?v=52" sizes="192x192" type="image/png">
 <link rel="preload" as="image" href="assets/img/black-hoodie.webp" fetchpriority="high">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/css/style.css?v=74">
+<link rel="stylesheet" href="assets/css/style.css?v=75">
 
 <script type="application/ld+json">
 {
@@ -468,10 +468,19 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
     <section class="promo-reels" aria-label="فيديوهات Oneway">
       <div class="promo-reels__row" id="promoReels">
         <div class="promo-reel">
-          <video class="promo-reel__el" id="promoVideo" src="assets/video/promo.mp4" poster="assets/video/poster-v2.jpg" muted autoplay loop playsinline preload="metadata" disablepictureinpicture aria-label="فيديو تشكيلة Oneway"></video>
+          <video class="promo-reel__el" id="promoVideo" src="assets/video/promo.mp4" poster="assets/video/poster-v2.jpg" muted playsinline preload="metadata" disablepictureinpicture aria-label="فيديو تشكيلة Oneway"></video>
         </div>
         <div class="promo-reel">
-          <video class="promo-reel__el" id="promoVideo2" data-src="assets/video/reel-2.mp4" poster="assets/video/poster-2.jpg" muted loop playsinline preload="none" disablepictureinpicture aria-label="فيديو ألوان الهودي من Oneway"></video>
+          <video class="promo-reel__el" id="promoVideo2" data-src="assets/video/reel-2.mp4" poster="assets/video/poster-2.jpg" muted playsinline preload="none" disablepictureinpicture aria-label="فيديو ألوان الهودي"></video>
+        </div>
+        <div class="promo-reel">
+          <video class="promo-reel__el" id="promoVideo3" data-src="assets/video/reel-3.mp4" poster="assets/video/poster-3.jpg" muted playsinline preload="none" disablepictureinpicture aria-label="فيديو هوديز Oneway"></video>
+        </div>
+        <div class="promo-reel">
+          <video class="promo-reel__el" id="promoVideo4" data-src="assets/video/reel-4.mp4" poster="assets/video/poster-4.jpg" muted playsinline preload="none" disablepictureinpicture aria-label="فيديو هوديز Oneway ٢"></video>
+        </div>
+        <div class="promo-reel">
+          <video class="promo-reel__el" id="promoVideo5" data-src="assets/video/reel-5.mp4" poster="assets/video/poster-5.jpg" muted playsinline preload="none" disablepictureinpicture aria-label="فيديو هوديز Oneway ٣"></video>
         </div>
       </div>
     </section>
@@ -3120,33 +3129,76 @@ textarea.owmsg__in{resize:vertical;min-height:84px}
 .updbar:active{transform:translateX(-50%) scale(.97)}
 </style>
 <script>
-/* صف الفيديوهات الصغير: التاني مبيتحمّلش غير لما الصف يبان، ومش بياخد من سرعة الصفحة */
+/* صف الريلز: بيلعب واحد ورا التاني لوحده، وبيدوس على أي كارت يتفتح مكبّر */
 (function () {
   var row = document.getElementById("promoReels");
   if (!row) return;
-  var vids = [].slice.call(row.querySelectorAll("video"));
+  var cards = [].slice.call(row.querySelectorAll(".promo-reel"));
+  var vids = cards.map(function (c) { return c.querySelector("video"); });
+  var active = -1, started = false, lb = null;
+
   function load(v) {
     if (v && v.getAttribute("data-src") && !v.getAttribute("src")) {
       v.setAttribute("src", v.getAttribute("data-src"));
       v.load();
     }
   }
-  function play(v) {
-    if (!v) return;
+  function center(i) {
+    var c = cards[i], r, rr, delta;
+    if (!c) return;
+    r = c.getBoundingClientRect(); rr = row.getBoundingClientRect();
+    delta = (r.left + r.width / 2) - (rr.left + rr.width / 2);
+    if (Math.abs(delta) > 4) {
+      try { row.scrollBy({ left: delta, behavior: "smooth" }); } catch (e) { row.scrollLeft += delta; }
+    }
+  }
+  function play(i) {
+    if (i < 0 || i >= vids.length) return;
+    active = i;
+    var v = vids[i];
     load(v);
+    try { v.currentTime = 0; } catch (e) {}
     var pr = v.play();
     if (pr && pr.catch) pr.catch(function () {});
+    load(vids[i + 1]);          /* اللي بعده بيتحمّل في السكات، فبيفتح على طول */
+    center(i);
   }
-  function all() {
-    vids.forEach(play);
+  vids.forEach(function (v, i) {
+    v.addEventListener("ended", function () { if (i === active) play(i + 1); });
+  });
+
+  function openLb(i) {
+    var v = vids[i];
+    if (!v) return;
+    load(v);
+    var ov = document.createElement("div");
+    ov.className = "reel-lb";
+    var el = document.createElement("video");
+    el.setAttribute("src", v.getAttribute("src"));
+    el.setAttribute("poster", v.getAttribute("poster") || "");
+    el.muted = true; el.loop = true; el.playsInline = true; el.setAttribute("playsinline", "");
+    el.setAttribute("controls", "controls"); el.setAttribute("disablepictureinpicture", "");
+    var x = document.createElement("button");
+    x.type = "button"; x.className = "reel-lb__x"; x.setAttribute("aria-label", "إغلاق"); x.textContent = "✕";
+    ov.appendChild(el); ov.appendChild(x);
+    document.body.appendChild(ov);
+    document.body.style.overflow = "hidden";
+    lb = ov;
+    vids.forEach(function (vv) { try { vv.pause(); } catch (e) {} });
+    var pr = el.play(); if (pr && pr.catch) pr.catch(function () {});
+    function close() {
+      try { el.pause(); } catch (e) {}
+      if (ov.parentNode) ov.parentNode.removeChild(ov);
+      document.body.style.overflow = "";
+      lb = null;
+      play(i);
+    }
+    x.addEventListener("click", close);
+    ov.addEventListener("click", function (e) { if (e.target === ov) close(); });
   }
-  /* الصف ميبدأش يحمّل فيديوهاته غير بعد ما الصفحة تخلص تحميل، عشان ميزاحمش أول تحميل */
-  var started = false;
-  function start() {
-    if (started) return;
-    started = true;
-    all();
-  }
+  cards.forEach(function (c, i) { c.addEventListener("click", function () { openLb(i); }); });
+
+  function start() { if (started) return; started = true; play(0); }
   function later() { setTimeout(start, 1200); }
   if (document.readyState === "complete") later();
   else window.addEventListener("load", later);
